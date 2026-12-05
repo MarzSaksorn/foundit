@@ -525,6 +525,24 @@ describe('Board filters and sidebar interactions', () => {
     expect(screen.queryByRole('heading', { name: 'Owned red bag' })).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['category', 'Report category', 'School supplies', { category: 'Clothing' }],
+    ['location', 'Report location', 'Gym', { location: 'Library' }],
+    ['date', 'Report date', 'Past week', { ageDays: 10 }],
+  ] as const)('filters owner-only Waiting submissions by %s without mixing in another owner\'s row', async (_dimension, label, option, ownerOverrides) => {
+    const privatePending = makeLiveReport({ id: `owned-pending-${_dimension}`, title: 'Owned pending report', status: 'pending', createdById: member.id, ...ownerOverrides });
+    configureLiveReportLoad([]);
+    accountFetch.ownLiveReports.mockResolvedValue([privatePending]);
+    render(<AppShell user={member} />);
+    await screen.findByRole('heading', { name: /Look for it/i });
+    await choose('Report status', 'Waiting');
+    expect(await screen.findByRole('heading', { name: 'Owned pending report' })).toBeInTheDocument();
+
+    await choose(label, option);
+
+    expect(screen.queryByRole('heading', { name: 'Owned pending report' })).not.toBeInTheDocument();
+  });
+
   it('keeps other category and location choices selectable after filters narrow results', async () => {
     configureLiveReportLoad([
       makeLiveReport({ id: 'supplies-library', title: 'Supplies at library', category: 'Vintage keepsakes', location: 'Old auditorium' }),
