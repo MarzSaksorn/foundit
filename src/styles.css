@@ -826,3 +826,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .report-filter-controls button:focus-visible {
   outline-color: rgba(31, 111, 93, .52);
 }
+.button.secondary.report-missing-action {
+  border-color: var(--missing);
+  background-color: var(--missing);
+  color: #fff;
+}
+.school-settings-page button:focus-visible,
+.school-settings-page input:focus-visible,
+.school-settings-page select:focus-visible {
+  outline-color: rgba(31, 111, 93, .52);
+}

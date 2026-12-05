@@ -652,12 +652,12 @@ function BoardView({ reports, myReports, optionReports, filters, updateFilter, o
         <div>
           <h1>{t('Lost and found board')}</h1>
         </div>
-        <div className="heading-actions"><Button className="button secondary" variant="secondary" size="sm" onPress={() => onOpenComposer('missing')}><Icon name="plus" size={16} /> {t('Report missing')}</Button><Button className="button primary" variant="primary" size="sm" onPress={() => onOpenComposer('found')}><Icon name="plus" size={16} /> {t('Report found')}</Button></div>
+        <div className="heading-actions"><Button className="button secondary report-missing-action" variant="secondary" size="sm" onPress={() => onOpenComposer('missing')}><Icon name="plus" size={16} /> {t('Report missing')}</Button><Button className="button primary" variant="primary" size="sm" onPress={() => onOpenComposer('found')}><Icon name="plus" size={16} /> {t('Report found')}</Button></div>
       </div>
 
       <div className="board-toolbar">
         <div className="search-wrap"><Icon name="search" size={19} /><input aria-label={t('Search reports')} placeholder={t('Search by item or description')} value={filters.query} onChange={(event) => updateFilter('query', event.target.value)} /></div>
-        <ReportFilterControls filters={filters} defaults={DEFAULT_BOARD_FILTERS} options={availableOptions} onChange={(next) => { (Object.keys(next) as Array<keyof ReportFilters>).forEach((key) => updateFilter(key, String(next[key]))); }} label="Filter reports" variant="board" />
+        <ReportFilterControls filters={filters} defaults={DEFAULT_BOARD_FILTERS} options={availableOptions} onChange={(next) => { (Object.keys(next) as Array<keyof ReportFilters>).forEach((key) => updateFilter(key, String(next[key]))); }} label={t('Filter reports')} variant="board" />
 
       </div>
 

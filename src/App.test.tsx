@@ -513,6 +513,21 @@ describe('Board filters and sidebar interactions', () => {
     expect(screen.getByRole('heading', { name: 'Visible board report' })).toBeInTheDocument();
   });
 
+  it('localizes the Board filter opener visible name in Thai', async () => {
+    configureSuccessfulLoad();
+    setLanguage('th');
+    render(<AppShell user={member} />);
+
+    expect(screen.getByRole('button', { name: 'ตัวกรองรายงาน' })).toBeInTheDocument();
+  });
+
+  it('marks the real Board Report missing action with its semantic class', async () => {
+    configureSuccessfulLoad();
+    render(<AppShell user={member} />);
+
+    expect(screen.getByRole('button', { name: 'Report missing' })).toHaveClass('report-missing-action');
+  });
+
   it('omits the description preview from compact Board cards but keeps it on report detail', async () => {
     const description = 'Unique full-detail description: a constellation of silver stitching across the inside pocket.';
     const report = makeLiveReport({
