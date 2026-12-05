@@ -480,7 +480,7 @@ describe('Board filters and sidebar interactions', () => {
     configureLiveReportLoad([
       makeLiveReport({ id: 'active-1', title: 'Active item', status: 'approved' }),
       makeLiveReport({ id: 'claimed-1', title: 'Claimed item', status: 'claimed' }),
-      makeLiveReport({ id: 'returned-1', title: 'Returned item', status: 'returned' }),
+      makeLiveReport({ id: 'returned-1', title: 'Returned item', status: 'returned', createdById: 'member-2' }),
     ]);
     render(<AppShell user={member} />);
     expect(await screen.findByRole('heading', { name: 'Active item' })).toBeInTheDocument();
@@ -491,11 +491,13 @@ describe('Board filters and sidebar interactions', () => {
     expect(screen.queryByRole('heading', { name: 'Active item' })).not.toBeInTheDocument();
   });
 
-  it('does not leak another user pending reports into the Waiting Board results', async () => {
-    configureLiveReportLoad([makeLiveReport({ id: 'other-pending', title: 'Someone elses pending report', status: 'pending', createdById: 'member-2' })]);
+  it('only filters the existing viewer-visible feed for Waiting and does not add another user data', async () => {
+    configureLiveReportLoad([makeLiveReport({ id: 'public-approved', title: 'Visible approved report', status: 'approved', createdById: 'member-2' })]);
+    accountFetch.ownLiveReports.mockResolvedValue([]);
     render(<AppShell user={member} />);
     await screen.findByRole('heading', { name: /Look for it/i });
     await choose('Report status', 'Waiting');
+    expect(screen.queryByRole('heading', { name: 'Visible approved report' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Someone elses pending report' })).not.toBeInTheDocument();
   });
 
@@ -547,7 +549,7 @@ describe('Board filters and sidebar interactions', () => {
     await userEvent.click(within(sidebar).getByRole('button', { name: 'Missing' }));
     expect(await screen.findByRole('heading', { name: 'Missing red scarf' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Found red scarf' })).not.toBeInTheDocument();
-    await userEvent.click(within(sidebar).getByRole('button', { name: 'Board' }));
+    await userEvent.click(within(sidebar).getByRole('button', { name: /^Board/ }));
     expect(screen.getByRole('heading', { name: 'Found red scarf' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Missing red scarf' })).toBeInTheDocument();
   });
