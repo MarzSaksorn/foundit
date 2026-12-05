@@ -72,13 +72,82 @@ describe('MyReportsView', () => {
       makeReport('found-1', { title: 'Found scarf', type: 'found' }),
     ] });
 
-    await user.click(screen.getByRole('button', { name: /Missing/ }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Report type' }), 'missing');
     expect(screen.getByRole('article', { name: 'Missing bottle' })).toBeInTheDocument();
     expect(screen.queryByRole('article', { name: 'Found scarf' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Found/ }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Report type' }), 'found');
     expect(screen.getByRole('article', { name: 'Found scarf' })).toBeInTheDocument();
     expect(screen.queryByRole('article', { name: 'Missing bottle' })).not.toBeInTheDocument();
+  });
+
+  it('filters by category, location, date, type, and grouped status', async () => {
+    const user = userEvent.setup();
+    const reports = [
+      makeReport('old', { title: 'Old closed', category: 'Unique category', location: 'Unique place', ageDays: 10, status: 'archived' }),
+      makeReport('found', { title: 'Recent found', type: 'found', category: 'Electronics', location: 'Library', ageDays: 2 }),
+      makeReport('waiting', { title: 'Recent waiting', category: 'Electronics', location: 'Library', ageDays: 3, status: 'pending' }),
+    ];
+    setup({ reports });
+    const select = (name: string, value: string) => user.selectOptions(screen.getByRole('combobox', { name }), value);
+    expect(screen.getAllByRole('article')).toHaveLength(3);
+    await select('Report category', 'Unique category');
+    expect(screen.getByRole('article', { name: 'Old closed' })).toBeInTheDocument();
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    await select('Report category', 'all');
+    await select('Report location', 'Library');
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    await select('Report location', 'all');
+    await select('Report date', 'week');
+    expect(screen.queryByRole('article', { name: 'Old closed' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('article')).toHaveLength(2);
+    await select('Report date', 'all');
+    await select('Report type', 'found');
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    await select('Report type', 'all');
+    await select('Report status', 'closed');
+    expect(screen.getByRole('article', { name: 'Old closed' })).toBeInTheDocument();
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    await select('Report status', 'waiting');
+    expect(screen.getByRole('article', { name: 'Recent waiting' })).toBeInTheDocument();
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+  });
+
+  it('shows every raw status under All and preserves source order and data', () => {
+    const reports = ['pending', 'approved', 'claimed', 'returned', 'rejected', 'archived'].map((status) =>
+      makeReport(status, { title: status, status: status as Report['status'] }));
+    const original = structuredClone(reports);
+    setup({ reports });
+    expect(screen.getAllByRole('article').map((row) => within(row).getByRole('heading', { level: 3 }).textContent))
+      .toEqual(reports.map((report) => report.title));
+    expect(reports).toEqual(original);
+  });
+
+  it('preserves summary totals and lead inbox actions after filtering', async () => {
+    const user = userEvent.setup();
+    const target = makeReport('target', { title: 'Target', category: 'Electronics' });
+    const other = makeReport('other', { title: 'Other', type: 'found', category: 'Clothing' });
+    const props = setup({ reports: [target, other], leadCounts: { [target.id]: 3 } });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Report category' }), 'Electronics');
+    const row = screen.getByRole('article', { name: 'Target' });
+    expect(within(row).getByText('3 leads')).toBeInTheDocument();
+    await user.click(within(row).getByRole('button', { name: 'View leads' }));
+    expect(props.onOpenReport).toHaveBeenCalledWith(target.id, true);
+    const summary = screen.getByRole('region', { name: 'Summary of your reports' });
+    expect(within(summary).getByText('2')).toBeInTheDocument();
+    expect(within(summary).getByText('3')).toBeInTheDocument();
+  });
+
+  it('clears the mobile filter draft to All status', async () => {
+    const user = userEvent.setup();
+    setup({ reports: [makeReport('pending', { title: 'Pending', status: 'pending' }), makeReport('archived', { title: 'Archived', status: 'archived' })] });
+    await user.click(screen.getByRole('button', { name: 'Filter your reports' }));
+    const dialog = screen.getByRole('dialog');
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Report status' }), 'closed');
+    await user.click(within(dialog).getByRole('button', { name: 'Clear' }));
+    expect(within(dialog).getByRole('combobox', { name: 'Report status' })).toHaveValue('all');
+    await user.click(within(dialog).getByRole('button', { name: 'Apply' }));
+    expect(screen.getAllByRole('article')).toHaveLength(2);
   });
 
   it('searches titles and descriptions without changing the source list', () => {
@@ -129,7 +198,9 @@ describe('MyReportsView', () => {
   it('omits numeric lead counts and keeps report actions available when counts fail', async () => {
     const user = userEvent.setup();
     const report = makeReport('count-error', { title: 'Lost headphones' });
-    const props = setup({ reports: [report], leadCounts: { [report.id]: 9 }, leadCountsState: 'error' });
+    const unrelated = makeReport('unrelated', { title: 'Other item', category: 'Clothing', type: 'found' });
+    const props = setup({ reports: [report, unrelated], leadCounts: { [report.id]: 9 }, leadCountsState: 'error' });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Report category' }), 'Electronics');
     const row = screen.getByRole('article', { name: 'Lost headphones' });
 
     expect(within(row).getByText('Lead count unavailable')).toBeInTheDocument();
@@ -154,14 +225,14 @@ describe('MyReportsView', () => {
     const report = makeReport('keyboard-report', { title: 'Keyboard report' });
     const props = setup({ reports: [report], leadCounts: { [report.id]: 1 } });
     const search = screen.getByRole('searchbox', { name: 'Search your reports' });
-    const missingFilter = screen.getByRole('button', { name: /Missing/ });
+    const typeFilter = screen.getByRole('combobox', { name: 'Report type' });
     const viewLeads = screen.getByRole('button', { name: 'View leads' });
 
     expect(search).toBeInTheDocument();
-    missingFilter.focus();
-    expect(missingFilter).toHaveFocus();
-    await user.keyboard('{Enter}');
-    expect(missingFilter).toHaveAttribute('aria-pressed', 'true');
+    typeFilter.focus();
+    expect(typeFilter).toHaveFocus();
+    await user.selectOptions(typeFilter, 'missing');
+    expect(typeFilter).toHaveValue('missing');
     viewLeads.focus();
     expect(viewLeads).toHaveFocus();
     await user.keyboard('{Enter}');

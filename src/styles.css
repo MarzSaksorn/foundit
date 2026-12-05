@@ -426,11 +426,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .my-reports-summary strong{color:var(--ink);font-size:clamp(21px,2.2vw,28px);font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .my-reports-summary span{margin-top:5px;color:var(--muted);font-size:12px;line-height:1.4}
 .my-reports-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:28px}
-.my-reports-filters{display:inline-flex;align-items:center;gap:3px;padding:4px;border:1px solid var(--line);border-radius:10px;background:#f0efea}
-.my-reports-filters button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 13px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap}
-.my-reports-filters button[aria-pressed="true"]{border-color:var(--line);background:var(--paper-2);color:var(--purple);box-shadow:0 1px 2px rgba(32,35,56,.05)}
-.my-reports-filters button>span{display:grid;min-width:20px;height:20px;place-items:center;padding:0 5px;border-radius:99px;background:#efeee9;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
-.my-reports-filters button[aria-pressed="true"]>span{background:var(--purple-soft);color:var(--purple)}
+.my-reports-toolbar>.report-filter-controls{flex:1}
+.my-reports-toolbar>.report-filter-controls .report-filter-fields{gap:8px}
+.my-reports-toolbar>.report-filter-controls .report-filter-field select{padding-inline:8px}
 .my-reports-search{display:flex;width:min(100%,360px);min-height:44px;align-items:center;border:1px solid var(--line);border-radius:9px;background:var(--paper-2)}
 .my-reports-search:focus-within{border-color:#bbaad1;box-shadow:0 0 0 3px rgba(91,58,138,.08)}
 .my-reports-search input{width:100%;min-width:0;min-height:42px;padding:0 12px;border:0;border-radius:inherit;outline:0;background:transparent;color:var(--ink);font-size:13px}
@@ -475,9 +473,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .my-reports-summary>div:nth-child(3){grid-column:1/-1;border-top:1px solid var(--line)}
   .my-reports-summary strong{font-size:22px}
   .my-reports-toolbar{display:grid;gap:11px;margin-top:22px}
-  .my-reports-filters{display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
-  .my-reports-filters button{min-width:0;min-height:46px;gap:4px;padding:5px 4px;font-size:11px;line-height:1.15;white-space:normal;text-align:center}
-  .my-reports-filters button>span{min-width:18px;height:18px;padding:0 4px;font-size:10px}
+  .my-reports-toolbar>.report-filter-controls{width:100%}
+  .my-reports-toolbar>.report-filter-controls .report-filter-open{width:100%;min-height:46px}
   .my-reports-search{width:100%}
   .my-reports-list-heading{margin-top:30px}
   .my-report-row{grid-template-columns:minmax(0,1fr);gap:14px;padding:14px}

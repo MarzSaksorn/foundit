@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useI18n } from '../lib/i18n';
-import { statusLabel, type Report, type ReportType } from '../lib/reports';
+import { filterReports, getReportFilterOptions, statusLabel, type Report, type ReportFilters, type ReportType } from '../lib/reports';
+import ReportFilterControls from './ReportFilterControls';
 
 export type MyReportsViewProps = {
   reports: Report[];
@@ -10,31 +11,19 @@ export type MyReportsViewProps = {
   onCreateReport: (type: ReportType) => void;
 };
 
-type ReportTypeFilter = 'all' | ReportType;
+const defaultFilters: ReportFilters = { query: '', type: 'all', category: 'all', location: 'all', status: 'all', date: 'all' };
 
 export function MyReportsView(props: MyReportsViewProps) {
   const { language, t } = useI18n();
-  const [typeFilter, setTypeFilter] = useState<ReportTypeFilter>('all');
-  const [search, setSearch] = useState('');
+  const [filters, setFilters] = useState<ReportFilters>(defaultFilters);
   const missingCount = props.reports.filter((report) => report.type === 'missing').length;
   const foundCount = props.reports.filter((report) => report.type === 'found').length;
   const totalLeadCount = props.reports.reduce((total, report) => {
     return report.type === 'missing' ? total + (props.leadCounts[report.id] ?? 0) : total;
   }, 0);
-  const filters = [
-    { value: 'all' as const, label: t('All reports'), count: props.reports.length },
-    { value: 'missing' as const, label: t('Missing'), count: missingCount },
-    { value: 'found' as const, label: t('Found'), count: foundCount },
-  ];
-  const normalizedSearch = search.trim().toLocaleLowerCase(language === 'th' ? 'th-TH' : 'en-US');
   // AppShell passes the created_at-descending query order; preserve that order without mutating the source list.
-  const visibleReports = useMemo(() => props.reports.filter((report) => {
-    const matchesType = typeFilter === 'all' || report.type === typeFilter;
-    const matchesSearch = !normalizedSearch || `${report.title} ${report.description}`
-      .toLocaleLowerCase(language === 'th' ? 'th-TH' : 'en-US')
-      .includes(normalizedSearch);
-    return matchesType && matchesSearch;
-  }), [language, normalizedSearch, props.reports, typeFilter]);
+  const filterOptions = useMemo(() => getReportFilterOptions(props.reports), [props.reports]);
+  const visibleReports = useMemo(() => filterReports(props.reports, filters), [filters, props.reports]);
 
   const leadsSummary = props.leadCountsState === 'ready'
     ? totalLeadCount.toLocaleString(language === 'th' ? 'th-TH' : 'en-US')
@@ -61,20 +50,13 @@ export function MyReportsView(props: MyReportsViewProps) {
     </section>
 
     <div className="my-reports-toolbar">
-      <div className="my-reports-filters" role="group" aria-label={t('Filter your reports')}>
-        {filters.map((filter) => <button
-          key={filter.value}
-          type="button"
-          aria-pressed={typeFilter === filter.value}
-          onClick={() => setTypeFilter(filter.value)}
-        >{filter.label}<span aria-hidden="true">{filter.count}</span></button>)}
-      </div>
+      <ReportFilterControls filters={filters} options={filterOptions} defaults={defaultFilters} onChange={setFilters} label={t('Filter your reports')} variant="my-reports" />
       <label className="my-reports-search">
         <span className="visually-hidden">{t('Search your reports')}</span>
         <input
           type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          value={filters.query}
+          onChange={(event) => setFilters((current) => ({ ...current, query: event.target.value }))}
           placeholder={t('Search by title or description')}
         />
       </label>
@@ -128,7 +110,7 @@ export function MyReportsView(props: MyReportsViewProps) {
       </div>
     </div> : <div className="my-reports-no-results" role="status">
       <h3>{t('No reports match your search.')}</h3>
-      <p>{t('Try a different search or clear the type filter.')}</p>
+      <p>{t('Try a different search or clear the filters.')}</p>
     </div>}
   </section>;
 }
