@@ -12,3 +12,12 @@ Only the four requested files were staged/committed. The two pre-existing untrac
 Revisited the four reported App failures. Corrected the Closed-status fixture so the returned report is not also derived into the owner's separate data set; corrected the Waiting feed assertion to use a nonmatching already-visible report and an empty owner-scoped feed (the public Board must filter the existing viewer-visible feed, not act as a privacy gate for data that the feed itself returned); and changed the Board navigation query to a prefix match so its existing visible count remains part of the accessible name and is still announced. No production files or data/privacy contracts were changed.
 
 Verification attempted: `npm run test -- src/App.test.tsx` — 27 passed, 1 failed. The remaining failure is the owner-section integration fixture: after selecting Waiting, the expected `Your submissions` heading is absent despite the test supplying the owned pending record through `fetchOwnLiveReports`. The report is not being moved into public results. The actual mismatch remains under investigation and Task 3 is not review-ready. `npm run build` — passed (`tsc && vite build`, with the existing >500 kB chunk advisory); `git diff --check` — passed. Commit created after these checks.
+
+## Pre-review correction — owner-section assertion (2026-12-05)
+
+Root cause: the live owner-fetch mock was called with `member-1`; render-time tracing confirmed the pending owned report passed `myReports` ownership filtering and was present in `filteredOwnerReports` after selecting status `waiting`. The separate section heading renders its result count inside the heading, so its accessible name is `Your submissions 1`, not the exact string `Your submissions`. The test was incorrectly requiring an exact accessible name. The filter test helper was also aligned with its stated label-based inputs by resolving visible option text to the real option value before selection. No production behavior or auth/privacy/Supabase/RLS/service boundaries changed.
+
+Verification evidence:
+- `npm run test -- src/App.test.tsx` — exit 0; 1 test file passed, 28 tests passed.
+- `npm run build` — exit 0 (`tsc && vite build`); Vite emitted the existing large-chunk advisory (JS bundle 724.95 kB).
+- `git diff --check` — exit 0, no output.

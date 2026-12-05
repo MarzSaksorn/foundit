@@ -472,7 +472,9 @@ describe('Board filters and sidebar interactions', () => {
   const choose = async (label: string, option: string) => {
     if (!screen.queryByRole('dialog')) await userEvent.click(screen.getByRole('button', { name: 'Filter reports' }));
     const dialog = screen.getByRole('dialog');
-    await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: label }), option);
+    const select = within(dialog).getByRole('combobox', { name: label });
+    const matchingOption = within(select).getByRole('option', { name: option });
+    await userEvent.selectOptions(select, (matchingOption as HTMLOptionElement).value);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Apply' }));
   };
 
@@ -512,7 +514,7 @@ describe('Board filters and sidebar interactions', () => {
     expect(await screen.findByRole('heading', { name: 'Owned approved item' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Owned pending report' })).not.toBeInTheDocument();
     await choose('Report status', 'Waiting');
-    expect(await screen.findByRole('heading', { name: 'Your submissions' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Your submissions/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Owned red bag' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Owned approved item' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Owned claimed item' })).not.toBeInTheDocument();
