@@ -463,3 +463,92 @@ describe('report detail navigation', () => {
     }
   });
 });
+
+
+describe('Board filters and sidebar interactions', () => {
+  beforeEach(() => { vi.spyOn(window, 'scrollTo').mockImplementation(() => {}); });
+  afterEach(() => { cleanup(); setLanguage('en'); liveTestRuntime.enabled = false; localStorage.clear(); vi.restoreAllMocks(); });
+
+  const choose = async (label: string, option: string) => {
+    if (!screen.queryByRole('dialog')) await userEvent.click(screen.getByRole('button', { name: 'Filter reports' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: label }), option);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Apply' }));
+  };
+
+  it('defaults to Active, excludes claimed reports, and shows closed statuses in Closed', async () => {
+    configureLiveReportLoad([
+      makeLiveReport({ id: 'active-1', title: 'Active item', status: 'approved' }),
+      makeLiveReport({ id: 'claimed-1', title: 'Claimed item', status: 'claimed' }),
+      makeLiveReport({ id: 'returned-1', title: 'Returned item', status: 'returned' }),
+    ]);
+    render(<AppShell user={member} />);
+    expect(await screen.findByRole('heading', { name: 'Active item' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Claimed item' })).not.toBeInTheDocument();
+    await choose('Report status', 'Closed');
+    expect(await screen.findByRole('heading', { name: 'Claimed item' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Returned item' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Active item' })).not.toBeInTheDocument();
+  });
+
+  it('does not leak another user pending reports into the Waiting Board results', async () => {
+    configureLiveReportLoad([makeLiveReport({ id: 'other-pending', title: 'Someone elses pending report', status: 'pending', createdById: 'member-2' })]);
+    render(<AppShell user={member} />);
+    await screen.findByRole('heading', { name: /Look for it/i });
+    await choose('Report status', 'Waiting');
+    expect(screen.queryByRole('heading', { name: 'Someone elses pending report' })).not.toBeInTheDocument();
+  });
+
+  it('shows only owned nonpublic submissions separately under Waiting and applies other filters', async () => {
+    const privatePending = makeLiveReport({ id: 'owned-pending', title: 'Owned red bag', status: 'pending', category: 'Clothing', location: 'Library', type: 'found', createdById: member.id });
+    const ownedApproved = makeLiveReport({ id: 'owned-approved', title: 'Owned approved item', status: 'approved', createdById: member.id });
+    const ownedClaimed = makeLiveReport({ id: 'owned-claimed', title: 'Owned claimed item', status: 'claimed', createdById: member.id });
+    configureLiveReportLoad([ownedApproved, ownedClaimed]);
+    accountFetch.ownLiveReports.mockResolvedValue([privatePending, ownedApproved, ownedClaimed]);
+    render(<AppShell user={member} />);
+    await screen.findByRole('heading', { name: /Look for it/i });
+    expect(await screen.findByRole('heading', { name: 'Owned approved item' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Owned pending report' })).not.toBeInTheDocument();
+    await choose('Report status', 'Waiting');
+    expect(await screen.findByRole('heading', { name: 'Your submissions' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Owned red bag' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Owned approved item' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Owned claimed item' })).not.toBeInTheDocument();
+    await choose('Report type', 'Missing');
+    expect(screen.queryByRole('heading', { name: 'Owned red bag' })).not.toBeInTheDocument();
+    await choose('Report type', 'Found');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Search reports' }), 'no match');
+    expect(screen.queryByRole('heading', { name: 'Owned red bag' })).not.toBeInTheDocument();
+  });
+
+  it('provides an expanded, keyboard accessible sidebar toggle and persists collapse state', async () => {
+    configureSuccessfulLoad();
+    const first = render(<AppShell user={member} />);
+    const collapse = screen.getByRole('button', { name: 'Collapse sidebar' });
+    expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(collapse);
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute('aria-expanded', 'false');
+    first.unmount();
+    render(<AppShell user={member} />);
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('routes Missing and Found shortcuts to Board and Board resets type while preserving other filters', async () => {
+    configureLiveReportLoad([
+      makeLiveReport({ id: 'found-1', title: 'Found red scarf', type: 'found', category: 'Clothing', location: 'Library' }),
+      makeLiveReport({ id: 'missing-1', title: 'Missing red scarf', category: 'Clothing', location: 'Library' }),
+    ]);
+    render(<AppShell user={member} />);
+    await screen.findByRole('heading', { name: /Look for it/i });
+    await choose('Report status', 'All');
+    await choose('Report category', 'Clothing');
+    await choose('Report location', 'Library');
+    const sidebar = screen.getByRole('complementary', { name: 'Main navigation' });
+    await userEvent.click(within(sidebar).getByRole('button', { name: 'Missing' }));
+    expect(await screen.findByRole('heading', { name: 'Missing red scarf' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Found red scarf' })).not.toBeInTheDocument();
+    await userEvent.click(within(sidebar).getByRole('button', { name: 'Board' }));
+    expect(screen.getByRole('heading', { name: 'Found red scarf' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Missing red scarf' })).toBeInTheDocument();
+  });
+});

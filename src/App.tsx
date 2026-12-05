@@ -7,11 +7,14 @@ import { compressImageForUpload } from './lib/image-compression';
 import {
   categories,
   filterReports,
+  getReportFilterOptions,
+  matchesReportStatusFilter,
   initialReports,
   locations,
   statusLabel,
   type Report,
   type ReportStatus,
+  type ReportFilters,
   type ReportType,
 } from './lib/reports';
 import { PHICHAI_SCHOOL, signInWithGoogle, validateSchoolUser } from './lib/auth';
@@ -41,6 +44,7 @@ import { restoreLanguageForUser, setAuthenticatedUserId, setLanguage, t, useI18n
 import LeadModal from './components/LeadModal';
 import ReportLeadInbox from './components/ReportLeadInbox';
 import MyReportsView from './components/MyReportsView';
+import ReportFilterControls from './components/ReportFilterControls';
 import { createReportLead, type NewReportLeadInput, type ReportLead } from './lib/live-reports';
 import { canSubmitReportLead, canViewReportLeadInbox } from './lib/lead-access';
 import AccountSettingsView from './components/AccountSettingsView';
@@ -60,6 +64,9 @@ function currentLocalDateForInput() {
 }
 
 const FUTURE_FOUND_DATE_ERROR = 'Date found cannot be in the future.';
+const SIDEBAR_STORAGE_KEY = 'foundit:sidebar-collapsed';
+const DEFAULT_BOARD_FILTERS: ReportFilters = { query: '', type: 'all', category: 'all', location: 'all', status: 'active', date: 'all' };
+function readSidebarCollapsed() { try { return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true'; } catch { return false; } }
 
 function isUnauthorizedSupabaseError(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
@@ -263,7 +270,9 @@ export function AppShell({ user, onSessionExpired }: { user?: User; onSessionExp
   const [toast, setToast] = useState<string | null>(null);
   const [toastTone, setToastTone] = useState<ToastTone>('success');
   const toastTimer = useRef<number | null>(null);
-  const [filters, setFilters] = useState({ query: '', type: 'all' as 'all' | ReportType, category: 'all', location: 'all', status: 'all' as 'all' | ReportStatus, date: 'all' as 'all' | 'week' | 'older' });
+  const [filters, setFilters] = useState<ReportFilters>(DEFAULT_BOARD_FILTERS);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed);
+  useEffect(() => { try { window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(sidebarCollapsed)); } catch { /* Storage may be unavailable; the in-memory toggle remains usable. */ } }, [sidebarCollapsed]);
 
   useEffect(() => {
     if (!accountMenuOpen) return;
@@ -290,11 +299,12 @@ export function AppShell({ user, onSessionExpired }: { user?: User; onSessionExp
   }, [accountMenuOpen]);
 
   const canModerate = !isSupabaseConfigured || ['teacher', 'moderator', 'admin'].includes(profileRole || '');
-  const filteredReports = useMemo(() => filterReports(reports, filters).filter((report) => filters.status === 'all' ? ['approved', 'claimed'].includes(report.status) : report.status === filters.status), [reports, filters]);
   const myReports = useMemo(() => {
     const sourceReports = isSupabaseConfigured ? ownLiveReports : reports;
     return sourceReports.filter((report) => user && report.createdById === user.id);
   }, [ownLiveReports, reports, user?.id]);
+  const filteredReports = useMemo(() => filterReports(reports, filters).filter((report) => matchesReportStatusFilter(report.status, filters.status)), [reports, filters]);
+  const filteredOwnerReports = useMemo(() => filterReports(myReports, filters).filter((report) => !['approved', 'claimed'].includes(report.status) && matchesReportStatusFilter(report.status, filters.status)), [myReports, filters]);
   const myMissingReportIds = useMemo(() => myReports.filter((report) => report.type === 'missing').map((report) => report.id), [myReports]);
   const selectedReport = selectedId ? reports.find((report) => report.id === selectedId) || myReports.find((report) => report.id === selectedId) : undefined;
   const pendingCount = canModerate ? reports.filter((report) => report.status === 'pending').length : 0;
@@ -504,7 +514,8 @@ export function AppShell({ user, onSessionExpired }: { user?: User; onSessionExp
 
   return (
     <div className="app-shell">
-      <aside className="sidebar" aria-label="Main navigation">
+      <aside className={`sidebar${sidebarCollapsed ? ' collapsed' : ''}`} aria-label="Main navigation">
+        <button type="button" className="sidebar-collapse" aria-label={t(sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar')} aria-expanded={!sidebarCollapsed} onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}>{sidebarCollapsed ? '›' : '‹'}</button>
         <div className="brand-lockup">
           <div className="brand-mark">F<span>●</span></div>
           <div>
@@ -515,9 +526,10 @@ export function AppShell({ user, onSessionExpired }: { user?: User; onSessionExp
 
         <div className="sidebar-section-label">{t('Workspace')}</div>
         <nav className="nav-list">
-          <button className={`nav-item ${view === 'board' ? 'active' : ''}`} onClick={() => { setView('board'); setSelectedId(null); }}>
+          <button className={`nav-item ${view === 'board' ? 'active' : ''}`} onClick={() => { setView('board'); setFilters((current) => ({ ...current, type: 'all' })); setSelectedId(null); }}>
             <Icon name="grid" /> <span>{t('Board')}</span><span className="nav-count">{reports.filter((report) => report.status === 'approved').length}</span>
           </button>
+          <div className="nav-subitems" aria-label={t('Board filters')}><button type="button" className={`nav-subitem ${view === 'board' && filters.type === 'missing' ? 'active' : ''}`} onClick={() => { setView('board'); setFilters((current) => ({ ...current, type: 'missing' })); setSelectedId(null); }}>{t('Missing')}</button><button type="button" className={`nav-subitem ${view === 'board' && filters.type === 'found' ? 'active' : ''}`} onClick={() => { setView('board'); setFilters((current) => ({ ...current, type: 'found' })); setSelectedId(null); }}>{t('Found')}</button></div>
           {canModerate && <button className={`nav-item ${view === 'moderation' ? 'active' : ''}`} onClick={() => { setView('moderation'); setSelectedId(null); }}>
             <Icon name="inbox" /> <span>{t('Moderation')}</span><span className="nav-count accent">{pendingCount + claimCount}</span>
           </button>}
@@ -561,7 +573,7 @@ export function AppShell({ user, onSessionExpired }: { user?: User; onSessionExp
         {view === 'school-settings' && user && profileRole === 'admin' && schoolId && <SchoolSettingsView profile={{ id: user.id, school_id: schoolId, role: 'admin' }} />}
         {view === 'board' && !selectedReport && reportsLoading && <BoardLoading />}
         {view === 'board' && !selectedReport && !reportsLoading && reportsError && <BoardError onRetry={() => setReloadKey((key) => key + 1)} />}
-        {view === 'board' && !selectedReport && !reportsLoading && !reportsError && <BoardView reports={filteredReports} myReports={myReports} total={reports.filter((report) => ['approved', 'claimed'].includes(report.status)).length} filters={filters} updateFilter={updateFilter} onOpenReport={openReport} onOpenComposer={openComposer} />}
+        {view === 'board' && !selectedReport && !reportsLoading && !reportsError && <BoardView reports={filteredReports} myReports={filteredOwnerReports} total={reports.filter((report) => ['approved', 'claimed'].includes(report.status)).length} filters={filters} updateFilter={updateFilter} onOpenReport={openReport} onOpenComposer={openComposer} />}
         {view === 'my-reports' && user && !selectedReport && reportsLoading && <BoardLoading />}
         {view === 'my-reports' && user && !selectedReport && !reportsLoading && (reportsError || ownLiveReportsError) && <BoardError onRetry={() => setReloadKey((key) => key + 1)} />}
         {view === 'my-reports' && user && !selectedReport && !reportsLoading && !reportsError && !ownLiveReportsError && <MyReportsView reports={myReports} leadCounts={leadCounts} leadCountsState={leadCountsState} onOpenReport={openReport} onCreateReport={openComposer} />}
@@ -635,9 +647,8 @@ function FilterSelect({ label, value, options, onChange }: { label: string; valu
   </Select>;
 }
 
-function BoardView({ reports, myReports, total, filters, updateFilter, onOpenReport, onOpenComposer }: { reports: Report[]; myReports: Report[]; total: number; filters: { query: string; type: 'all' | ReportType; category: string; location: string; status: 'all' | ReportStatus; date: 'all' | 'week' | 'older' }; updateFilter: (key: 'query' | 'type' | 'category' | 'location' | 'status' | 'date', value: string) => void; onOpenReport: (id: string) => void; onOpenComposer: (type: ReportType) => void }) {
-  const nonPublicMine = filters.status === 'all' ? myReports.filter((report) => !['approved', 'claimed'].includes(report.status)) : [];
-  const [showMoreFilters, setShowMoreFilters] = useState(false);
+function BoardView({ reports, myReports, total, filters, updateFilter, onOpenReport, onOpenComposer }: { reports: Report[]; myReports: Report[]; total: number; filters: ReportFilters; updateFilter: (key: keyof ReportFilters, value: string) => void; onOpenReport: (id: string) => void; onOpenComposer: (type: ReportType) => void }) {
+  const availableOptions = useMemo(() => getReportFilterOptions([...reports, ...myReports]), [reports, myReports]);
   return (
     <section className="board-page">
       <div className="board-heading-row">
@@ -653,12 +664,13 @@ function BoardView({ reports, myReports, total, filters, updateFilter, onOpenRep
 
       <div className="board-toolbar">
         <div className="search-wrap"><Icon name="search" size={19} /><input aria-label={t('Search reports')} placeholder={t('Search by item or description')} value={filters.query} onChange={(event) => updateFilter('query', event.target.value)} /></div>
-        <div className={`filter-group${showMoreFilters ? ' expanded' : ''}`}><FilterSelect label="Filter by type" value={filters.type} options={[{ id: 'all', label: 'All types' }, { id: 'missing', label: 'Missing' }, { id: 'found', label: 'Found' }]} onChange={(value) => updateFilter('type', value)} /><FilterSelect label="Filter by category" value={filters.category} options={categories.map((category) => ({ id: category === 'All categories' ? 'all' : category, label: category }))} onChange={(value) => updateFilter('category', value)} /><FilterSelect label="Filter by location" value={filters.location} options={locations.map((location) => ({ id: location === 'All locations' ? 'all' : location, label: location }))} onChange={(value) => updateFilter('location', value)} /><FilterSelect label="Filter by date" value={filters.date} options={[{ id: 'all', label: 'Any date' }, { id: 'week', label: 'Past week' }, { id: 'older', label: 'Older' }]} onChange={(value) => updateFilter('date', value)} /><FilterSelect label="Filter by status" value={filters.status} options={[{ id: 'all', label: 'Live only' }, { id: 'pending', label: 'Pending' }, { id: 'claimed', label: 'Claimed' }, { id: 'returned', label: 'Returned' }]} onChange={(value) => updateFilter('status', value)} /><button type="button" className="filter-icon-button" aria-label={t(showMoreFilters ? 'Fewer filters' : 'More filters')} aria-expanded={showMoreFilters} onClick={() => setShowMoreFilters((visible) => !visible)}><Icon name={showMoreFilters ? 'close' : 'filter'} size={17} /></button></div>
+        <ReportFilterControls filters={filters} defaults={DEFAULT_BOARD_FILTERS} options={availableOptions} onChange={(next) => { (Object.keys(next) as Array<keyof ReportFilters>).forEach((key) => updateFilter(key, String(next[key]))); }} label="Filter reports" variant="board" />
+
       </div>
 
-      <div className="board-section-header"><div><h2>{t('Active reports')} <span>{reports.length}</span></h2><p>{t('Approved and unresolved items from your school community.')}</p></div><div className="legend"><span><i className="legend-dot found" />{t('Found')}</span><span><i className="legend-dot missing" />{t('Missing')}</span></div></div>
-      {reports.length > 0 ? <div className="report-grid">{reports.map((report) => <ReportCard key={report.id} report={report} onOpen={() => onOpenReport(report.id)} />)}</div> : <EmptyState onClear={() => { updateFilter('query', ''); updateFilter('type', 'all'); updateFilter('category', 'all'); updateFilter('location', 'all'); updateFilter('status', 'all'); updateFilter('date', 'all'); }} />}
-      {nonPublicMine.length > 0 && <section className="my-submissions"><div className="board-section-header"><div><h2>{t('Your submissions')} <span>{nonPublicMine.length}</span></h2><p>{t('Only you and authorized teachers can see reports awaiting review.')}</p></div></div><div className="report-grid">{nonPublicMine.map((report) => <ReportCard key={report.id} report={report} showStatus onOpen={() => onOpenReport(report.id)} />)}</div></section>}
+      <div className="board-section-header"><div><h2>{t(filters.status === 'active' ? 'Active reports' : filters.status === 'waiting' ? 'Waiting reports' : filters.status === 'closed' ? 'Closed reports' : 'All reports')} <span>{reports.length}</span></h2><p>{t('Approved and unresolved items from your school community.')}</p></div><div className="legend"><span><i className="legend-dot found" />{t('Found')}</span><span><i className="legend-dot missing" />{t('Missing')}</span></div></div>
+      {reports.length > 0 ? <div className="report-grid">{reports.map((report) => <ReportCard key={report.id} report={report} onOpen={() => onOpenReport(report.id)} />)}</div> : <EmptyState onClear={() => { Object.entries(DEFAULT_BOARD_FILTERS).forEach(([key, value]) => updateFilter(key as keyof ReportFilters, value)); }} />}
+      {myReports.length > 0 && <section className="my-submissions"><div className="board-section-header"><div><h2>{t('Your submissions')} <span>{myReports.length}</span></h2><p>{t('Only you and authorized teachers can see reports awaiting review.')}</p></div></div><div className="report-grid">{myReports.map((report) => <ReportCard key={report.id} report={report} showStatus onOpen={() => onOpenReport(report.id)} />)}</div></section>}
     </section>
   );
 }
