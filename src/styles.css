@@ -740,3 +740,89 @@ h1 em,h2 em { color: #53615c; }
   .sidebar-language { display: none; }
   .main-content { margin-left: 0; }
 }
+
+/* Task 4: unify secondary surfaces with the approved FoundIt palette. */
+.detail-side .side-card,.side-card,.next-step,.mod-summary-card,.moderation-row,
+.account-card,.school-panel,.account-dialog,.school-confirm,.modal,.date-calendar,
+.report-filter-sheet,.my-report-row {
+  color: var(--ink);
+  border-color: var(--border);
+  background-color: var(--surface);
+}
+.detail-side .side-card p,.side-card p,.next-step p,.mod-summary-card p,.moderation-row p,
+.account-card p,.school-panel p,.account-dialog p,.school-confirm p,.modal p,
+.date-calendar p,.report-filter-sheet p,.my-report-row p {
+  color: var(--muted);
+}
+.account-card,.school-panel,.mod-summary-card,.moderation-row,.my-report-row {
+  box-shadow: 0 2px 8px rgba(24, 24, 24, .045);
+}
+.modal,.account-dialog,.school-confirm {
+  box-shadow: 0 18px 48px rgba(24, 24, 24, .18);
+}
+.modal input,.modal select,.modal textarea,.account-field input,
+.school-setting-row select,.school-setting-list select,.school-inline-form input,
+.school-form input,.report-filter-field select {
+  border-color: var(--border);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+.my-report-type.found,.status-approved,.status-returned {
+  color: var(--found);
+  background-color: var(--found-soft);
+}
+.my-report-type.missing,.status-rejected,.status-archived {
+  color: var(--missing);
+  background-color: var(--missing-soft);
+}
+.status-claimed,.summary-icon.claim {
+  color: #181818;
+  background-color: var(--resolved);
+}
+.report-filter-open,.report-filter-actions button,.report-filter-field select,
+.date-calendar [data-slot="calendar-nav-button"],.account-list li,
+.school-setting-list li,.school-setting-row {
+  border-color: var(--border);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+.report-filter-sheet { background-color: var(--surface); }
+.report-filter-backdrop { background: rgba(24, 24, 24, .42); }
+.foundit-toast {
+  border-color: var(--border);
+  border-left-color: var(--found);
+  background-color: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 8px 28px rgba(24, 24, 24, .14);
+}
+:where(button,a,input,select,textarea,[role="button"],[tabindex="0"]) {
+  scroll-margin-block: 12px;
+}
+:where(button,a,[role="button"]) { min-height: 24px; }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
+[tabindex="0"]:focus-visible,[role="button"]:focus-visible,
+.account-settings-page :focus-visible,.school-settings-page :focus-visible,
+.date-calendar [data-slot="calendar-cell"][data-focus-visible] {
+  outline: 3px solid rgba(31, 111, 93, .52);
+  outline-offset: 3px;
+}
+:where(.report-filter-close,.sidebar-collapse,.account-row .more-button) {
+  min-width: 28px;
+  min-height: 28px;
+}
+:where(.account-dialog-backdrop,.school-confirm-backdrop) {
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.report-card,.button,.nav-item,.nav-subitem,.account-menu-item,
+    .report-filter-sheet,.date-calendar [data-slot="calendar-cell"]) {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
+.report-filter-field select:focus-visible,
+.report-filter-controls button:focus-visible {
+  outline-color: rgba(31, 111, 93, .52);
+}
