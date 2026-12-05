@@ -515,7 +515,7 @@ export function AppShell({ user, onSessionExpired }: { user?: User; onSessionExp
   return (
     <div className="app-shell">
       <aside className={`sidebar${sidebarCollapsed ? ' collapsed' : ''}`} aria-label="Main navigation">
-        <button type="button" className="sidebar-collapse" aria-label={t(sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar')} aria-expanded={!sidebarCollapsed} onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}>{sidebarCollapsed ? '›' : '‹'}</button>
+        <button type="button" className="sidebar-collapse" aria-label={t(sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar')} title={t(sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar')} aria-expanded={!sidebarCollapsed} onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}>{sidebarCollapsed ? '›' : '‹'}</button>
         <div className="brand-lockup">
           <div className="brand-mark">F<span>●</span></div>
           <div>
@@ -526,14 +526,14 @@ export function AppShell({ user, onSessionExpired }: { user?: User; onSessionExp
 
         <div className="sidebar-section-label">{t('Workspace')}</div>
         <nav className="nav-list">
-          <button className={`nav-item ${view === 'board' ? 'active' : ''}`} onClick={() => { setView('board'); setFilters((current) => ({ ...current, type: 'all' })); setSelectedId(null); }}>
+          <button className={`nav-item ${view === 'board' ? 'active' : ''}`} aria-label={t('Board')} title={sidebarCollapsed ? t('Board') : undefined} onClick={() => { setView('board'); setFilters((current) => ({ ...current, type: 'all' })); setSelectedId(null); }}>
             <Icon name="grid" /> <span>{t('Board')}</span><span className="nav-count">{reports.filter((report) => report.status === 'approved').length}</span>
           </button>
-          <div className="nav-subitems" aria-label={t('Board filters')}><button type="button" className={`nav-subitem ${view === 'board' && filters.type === 'missing' ? 'active' : ''}`} onClick={() => { setView('board'); setFilters((current) => ({ ...current, type: 'missing' })); setSelectedId(null); }}>{t('Missing')}</button><button type="button" className={`nav-subitem ${view === 'board' && filters.type === 'found' ? 'active' : ''}`} onClick={() => { setView('board'); setFilters((current) => ({ ...current, type: 'found' })); setSelectedId(null); }}>{t('Found')}</button></div>
-          {canModerate && <button className={`nav-item ${view === 'moderation' ? 'active' : ''}`} onClick={() => { setView('moderation'); setSelectedId(null); }}>
+          <div className="nav-subitems" aria-label={t('Board filters')}><button type="button" className={`nav-subitem ${view === 'board' && filters.type === 'missing' ? 'active' : ''}`} title={t('Missing')} onClick={() => { setView('board'); setFilters((current) => ({ ...current, type: 'missing' })); setSelectedId(null); }}>{t('Missing')}</button><button type="button" className={`nav-subitem ${view === 'board' && filters.type === 'found' ? 'active' : ''}`} title={t('Found')} onClick={() => { setView('board'); setFilters((current) => ({ ...current, type: 'found' })); setSelectedId(null); }}>{t('Found')}</button></div>
+          {canModerate && <button className={`nav-item ${view === 'moderation' ? 'active' : ''}`} aria-label={t('Moderation')} title={sidebarCollapsed ? t('Moderation') : undefined} onClick={() => { setView('moderation'); setSelectedId(null); }}>
             <Icon name="inbox" /> <span>{t('Moderation')}</span><span className="nav-count accent">{pendingCount + claimCount}</span>
           </button>}
-          {user && <button type="button" className={`nav-item ${view === 'my-reports' ? 'active' : ''}`} aria-current={view === 'my-reports' ? 'page' : undefined} onClick={() => { setView('my-reports'); setSelectedId(null); }}>
+          {user && <button type="button" className={`nav-item ${view === 'my-reports' ? 'active' : ''}`} aria-label={t('My Reports')} title={sidebarCollapsed ? t('My Reports') : undefined} aria-current={view === 'my-reports' ? 'page' : undefined} onClick={() => { setView('my-reports'); setSelectedId(null); }}>
             <Icon name="inbox" /> <span>{t('My Reports')}</span>
           </button>}
         </nav>
