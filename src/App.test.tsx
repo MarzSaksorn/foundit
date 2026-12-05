@@ -246,10 +246,11 @@ describe('member account navigation and initial load', () => {
   it('switches language in both directions and exposes a notification entry point', async () => {
     configureSuccessfulLoad();
     render(<AppShell user={member} />);
-    await userEvent.click(screen.getByRole('button', { name: /ไทย/i }));
+    const sidebarLanguage = within(within(screen.getByRole('complementary', { name: 'Main navigation' })).getByRole('group', { name: 'Language' }));
+    await userEvent.click(sidebarLanguage.getByRole('button', { name: /ไทย/i }));
     expect(document.documentElement).toHaveAttribute('lang', 'th');
     expect(screen.getByRole('button', { name: /การแจ้งเตือน/i })).toBeInTheDocument();
-    await userEvent.click(screen.getAllByRole('button', { name: 'EN' })[0]);
+    await userEvent.click(sidebarLanguage.getByRole('button', { name: 'EN' }));
     expect(document.documentElement).toHaveAttribute('lang', 'en');
     expect(screen.getByRole('button', { name: /notifications/i })).toBeInTheDocument();
   });
@@ -573,6 +574,18 @@ describe('Board filters and sidebar interactions', () => {
     first.unmount();
     render(<AppShell user={member} />);
     expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('keeps the EN/Thai language group in the desktop sidebar and updates the selected locale', async () => {
+    configureSuccessfulLoad();
+    render(<AppShell user={member} />);
+
+    const sidebar = within(screen.getByRole('complementary', { name: 'Main navigation' }));
+    const languageGroup = sidebar.getByRole('group', { name: 'Language' });
+    expect(languageGroup).toBeInTheDocument();
+
+    await userEvent.click(within(languageGroup).getByRole('button', { name: 'ไทย' }));
+    expect(within(languageGroup).getByRole('button', { name: 'ไทย' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('routes Missing and Found shortcuts to Board and Board resets type while preserving other filters', async () => {

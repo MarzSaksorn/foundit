@@ -517,7 +517,7 @@ export function AppShell({ user, onSessionExpired }: { user?: User; onSessionExp
       <aside className={`sidebar${sidebarCollapsed ? ' collapsed' : ''}`} aria-label="Main navigation">
         <button type="button" className="sidebar-collapse" aria-label={t(sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar')} title={t(sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar')} aria-expanded={!sidebarCollapsed} onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}>{sidebarCollapsed ? '›' : '‹'}</button>
         <div className="brand-lockup">
-          <div className="brand-mark">F<span>●</span></div>
+          <img className="foundit-logo-mark" src="/assets/foundit-brand/suitcase-mark.png" alt="" aria-hidden="true" />
           <div>
             <div className="brand-name">Found<span>It</span></div>
             <div className="brand-school">Phichai School</div>
@@ -539,6 +539,7 @@ export function AppShell({ user, onSessionExpired }: { user?: User; onSessionExp
         </nav>
 
         <div className="sidebar-bottom">
+          <div className="sidebar-language"><LanguageToggle language={language} /></div>
           <div className="sidebar-note">
             <div className="sidebar-note-icon"><Icon name="search" size={17} /></div>
             <div><strong>{t('Small leads add up')}</strong><span>{t('Every report helps a classmate.')}</span></div>
