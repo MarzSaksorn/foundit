@@ -525,6 +525,26 @@ describe('Board filters and sidebar interactions', () => {
     expect(screen.queryByRole('heading', { name: 'Owned red bag' })).not.toBeInTheDocument();
   });
 
+  it('keeps other category and location choices selectable after filters narrow results', async () => {
+    configureLiveReportLoad([
+      makeLiveReport({ id: 'supplies-library', title: 'Supplies at library', category: 'Vintage keepsakes', location: 'Old auditorium' }),
+      makeLiveReport({ id: 'clothing-gym', title: 'Clothing at gym', category: 'Handmade accessories', location: 'East annex' }),
+    ]);
+    render(<AppShell user={member} />);
+    await screen.findByRole('heading', { name: 'Supplies at library' });
+    await choose('Report status', 'All');
+
+    await choose('Report category', 'Vintage keepsakes');
+    expect(screen.getByRole('heading', { name: 'Supplies at library' })).toBeInTheDocument();
+    await choose('Report category', 'Handmade accessories');
+    expect(await screen.findByRole('heading', { name: 'Clothing at gym' })).toBeInTheDocument();
+
+    await choose('Report location', 'Old auditorium');
+    expect(screen.queryByRole('heading', { name: 'Clothing at gym' })).not.toBeInTheDocument();
+    await choose('Report location', 'East annex');
+    expect(await screen.findByRole('heading', { name: 'Clothing at gym' })).toBeInTheDocument();
+  });
+
   it('provides an expanded, keyboard accessible sidebar toggle and persists collapse state', async () => {
     configureSuccessfulLoad();
     const first = render(<AppShell user={member} />);

@@ -21,3 +21,13 @@ Verification evidence:
 - `npm run test -- src/App.test.tsx` — exit 0; 1 test file passed, 28 tests passed.
 - `npm run build` — exit 0 (`tsc && vite build`); Vite emitted the existing large-chunk advisory (JS bundle 724.95 kB).
 - `git diff --check` — exit 0, no output.
+
+## Fix round 1 — preserve filter choices while narrowing results (2026-12-05)
+
+Addressed the Important reviewer finding: Board category/location options had been derived from already-filtered cards. Added a behavioral regression using historical category/location values and verifying a user can narrow to one value, then directly select the alternate value. Test-first evidence: the newly added focused test failed before the production fix because `Handmade accessories` was absent from the category selector after selecting `Vintage keepsakes` (the same fixture includes unconfigured location values). The minimal fix passes the raw `reports` feed already visible to that viewer and the existing owner-scoped `myReports` source separately as option inputs; it does not alter public cards, fetched data, or auth/privacy/Supabase/RLS/service boundaries.
+
+Verification:
+- Before fix: `npm run test -- src/App.test.tsx` — exit 1; 1 failed, 28 passed. Regression failed on the missing historical category option as intended.
+- After fix: `npm run test -- src/App.test.tsx` — exit 0; 1 test file passed, 29 tests passed.
+- `npm run build` — exit 0 (`tsc && vite build`); Vite emitted the existing >500 kB chunk advisory (JS bundle 724.98 kB).
+- `git diff --check` — exit 0, no output.

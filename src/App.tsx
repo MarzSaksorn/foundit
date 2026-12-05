@@ -573,7 +573,7 @@ export function AppShell({ user, onSessionExpired }: { user?: User; onSessionExp
         {view === 'school-settings' && user && profileRole === 'admin' && schoolId && <SchoolSettingsView profile={{ id: user.id, school_id: schoolId, role: 'admin' }} />}
         {view === 'board' && !selectedReport && reportsLoading && <BoardLoading />}
         {view === 'board' && !selectedReport && !reportsLoading && reportsError && <BoardError onRetry={() => setReloadKey((key) => key + 1)} />}
-        {view === 'board' && !selectedReport && !reportsLoading && !reportsError && <BoardView reports={filteredReports} myReports={filteredOwnerReports} total={reports.filter((report) => ['approved', 'claimed'].includes(report.status)).length} filters={filters} updateFilter={updateFilter} onOpenReport={openReport} onOpenComposer={openComposer} />}
+        {view === 'board' && !selectedReport && !reportsLoading && !reportsError && <BoardView reports={filteredReports} myReports={filteredOwnerReports} optionReports={[...reports, ...myReports]} total={reports.filter((report) => ['approved', 'claimed'].includes(report.status)).length} filters={filters} updateFilter={updateFilter} onOpenReport={openReport} onOpenComposer={openComposer} />}
         {view === 'my-reports' && user && !selectedReport && reportsLoading && <BoardLoading />}
         {view === 'my-reports' && user && !selectedReport && !reportsLoading && (reportsError || ownLiveReportsError) && <BoardError onRetry={() => setReloadKey((key) => key + 1)} />}
         {view === 'my-reports' && user && !selectedReport && !reportsLoading && !reportsError && !ownLiveReportsError && <MyReportsView reports={myReports} leadCounts={leadCounts} leadCountsState={leadCountsState} onOpenReport={openReport} onCreateReport={openComposer} />}
@@ -647,8 +647,8 @@ function FilterSelect({ label, value, options, onChange }: { label: string; valu
   </Select>;
 }
 
-function BoardView({ reports, myReports, total, filters, updateFilter, onOpenReport, onOpenComposer }: { reports: Report[]; myReports: Report[]; total: number; filters: ReportFilters; updateFilter: (key: keyof ReportFilters, value: string) => void; onOpenReport: (id: string) => void; onOpenComposer: (type: ReportType) => void }) {
-  const availableOptions = useMemo(() => getReportFilterOptions([...reports, ...myReports]), [reports, myReports]);
+function BoardView({ reports, myReports, optionReports, total, filters, updateFilter, onOpenReport, onOpenComposer }: { reports: Report[]; myReports: Report[]; optionReports: Report[]; total: number; filters: ReportFilters; updateFilter: (key: keyof ReportFilters, value: string) => void; onOpenReport: (id: string) => void; onOpenComposer: (type: ReportType) => void }) {
+  const availableOptions = useMemo(() => getReportFilterOptions(optionReports), [optionReports]);
   return (
     <section className="board-page">
       <div className="board-heading-row">
