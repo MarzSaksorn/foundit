@@ -540,10 +540,6 @@ export function AppShell({ user, onSessionExpired }: { user?: User; onSessionExp
 
         <div className="sidebar-bottom">
           <div className="sidebar-language"><LanguageToggle language={language} /></div>
-          <div className="sidebar-note">
-            <div className="sidebar-note-icon"><Icon name="search" size={17} /></div>
-            <div><strong>{t('Small leads add up')}</strong><span>{t('Every report helps a classmate.')}</span></div>
-          </div>
           <div className="account-menu-anchor" ref={accountMenuAnchorRef}>
             <div className="account-row">
               <div className="avatar">{user ? (user.email?.slice(0, 2).toUpperCase() || 'PS') : 'MR'}</div>

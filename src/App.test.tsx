@@ -479,6 +479,14 @@ describe('Board filters and sidebar interactions', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Apply' }));
   };
 
+  it('does not render the decorative Board sidebar note', () => {
+    configureSuccessfulLoad();
+    render(<AppShell user={member} />);
+
+    expect(screen.queryByText('Small leads add up')).not.toBeInTheDocument();
+    expect(screen.queryByText('Every report helps a classmate.')).not.toBeInTheDocument();
+  });
+
   it('defaults to Active, excludes claimed reports, and shows closed statuses in Closed', async () => {
     configureLiveReportLoad([
       makeLiveReport({ id: 'active-1', title: 'Active item', status: 'approved' }),
