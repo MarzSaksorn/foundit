@@ -1,5 +1,6 @@
 export type ReportType = 'missing' | 'found';
 export type ReportStatus = 'pending' | 'approved' | 'claimed' | 'returned' | 'rejected' | 'archived';
+export type ReportStatusFilter = 'all' | 'active' | 'waiting' | 'closed';
 
 export type Report = {
   id: string;
@@ -26,12 +27,35 @@ export type ReportFilters = {
   type: 'all' | ReportType;
   category: 'all' | string;
   location: 'all' | string;
-  status: 'all' | ReportStatus;
+  status: ReportStatusFilter;
   date: 'all' | 'week' | 'older';
 };
 
-export const categories = ['All categories', 'Clothing', 'Electronics', 'Keys & cards', 'School supplies', 'Sports', 'Other'];
+export const categories = ['All categories', 'Clothing', 'Electronics', 'Keys & cards', 'School supplies', 'Sports', 'Other', 'Valuables'];
 export const locations = ['All locations', 'Main hallway', 'Library', 'Gym', 'Science wing', 'Cafeteria', 'Courtyard', 'Arts building'];
+
+export function matchesReportStatusFilter(status: ReportStatus, filter: ReportStatusFilter): boolean {
+  switch (filter) {
+    case 'all':
+      return true;
+    case 'active':
+      return status === 'approved';
+    case 'waiting':
+      return status === 'pending';
+    case 'closed':
+      return status === 'claimed' || status === 'returned' || status === 'rejected' || status === 'archived';
+  }
+}
+
+export function getReportFilterOptions(reports: Report[]): { categories: string[]; locations: string[] } {
+  const distinctOptions = (configured: string[], sentinel: string, values: string[]) =>
+    [...new Set([...configured.filter((value) => value !== sentinel), ...values])];
+
+  return {
+    categories: distinctOptions(categories, 'All categories', reports.map((report) => report.category)),
+    locations: distinctOptions(locations, 'All locations', reports.map((report) => report.location)),
+  };
+}
 
 export const initialReports: Report[] = [
   {
@@ -177,7 +201,7 @@ export function filterReports(reports: Report[], filters: ReportFilters) {
     const matchesType = filters.type === 'all' || report.type === filters.type;
     const matchesCategory = filters.category === 'all' || report.category === filters.category;
     const matchesLocation = filters.location === 'all' || report.location === filters.location;
-    const matchesStatus = filters.status === 'all' || report.status === filters.status;
+    const matchesStatus = matchesReportStatusFilter(report.status, filters.status);
     const matchesDate = filters.date === 'all' || (filters.date === 'week' ? report.ageDays <= 7 : report.ageDays > 7);
     return matchesQuery && matchesType && matchesCategory && matchesLocation && matchesStatus && matchesDate;
   });
