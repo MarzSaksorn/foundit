@@ -661,6 +661,9 @@ h1 em,h2 em { color: #53615c; }
 .foundit-toast { background:#fff; border-color:var(--line); border-left-color:#16816a; }
 @media (min-width: 821px) {
   .app-shell:has(.sidebar.collapsed) .main-content { margin-left:72px; }
+  .app-shell:not(:has(.sidebar.collapsed)) .main-content { margin-left:220px; }
+}
+@media (min-width: 1101px) {
   .app-shell:not(:has(.sidebar.collapsed)) .main-content { margin-left:248px; }
 }
 @media (min-width:621px) and (max-width:820px) {
