@@ -671,7 +671,7 @@ function BoardView({ reports, myReports, optionReports, filters, updateFilter, o
 function ReportCard({ report, onOpen, showStatus = false }: { report: Report; onOpen: () => void; showStatus?: boolean }) {
   return <Card className="report-card" variant="default" role="button" tabIndex={0} onClick={onOpen} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onOpen(); } }}>
     <ReportArtwork report={report} />
-    <Card.Content className="card-body"><div className="card-topline"><span className="category-label">{t(report.category)}</span><span className="card-date">{showStatus ? t(statusLabel[report.status]) : t(report.dateLabel)}</span></div><h3>{report.title}</h3><p>{report.description}</p><div className="card-footer"><span className="location"><Icon name="label" size={14} />{t(report.location)}</span><span className="card-arrow"><Icon name="arrow" size={15} /></span></div></Card.Content>
+    <Card.Content className="card-body"><div className="card-topline"><span className="category-label">{t(report.category)}</span><span className="card-date">{showStatus ? t(statusLabel[report.status]) : t(report.dateLabel)}</span></div><h3>{report.title}</h3><div className="card-footer"><span className="location"><Icon name="label" size={14} />{t(report.location)}</span></div></Card.Content>
   </Card>;
 }
 

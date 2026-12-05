@@ -513,6 +513,35 @@ describe('Board filters and sidebar interactions', () => {
     expect(screen.getByRole('heading', { name: 'Visible board report' })).toBeInTheDocument();
   });
 
+  it('omits the description preview from compact Board cards but keeps it on report detail', async () => {
+    const description = 'Unique full-detail description: a constellation of silver stitching across the inside pocket.';
+    const report = makeLiveReport({
+      id: 'compact-card-detail',
+      type: 'found',
+      title: 'Silver constellation jacket',
+      category: 'Clothing',
+      description,
+      dateLabel: 'Found on 4 December 2026',
+      location: 'East courtyard',
+      status: 'approved',
+    });
+    configureLiveReportLoad([report]);
+    render(<AppShell user={member} />);
+
+    const card = await screen.findByRole('button', { name: /Silver constellation jacket/i });
+    expect(within(card).getByText('Found')).toBeInTheDocument();
+    expect(within(card).getByRole('heading', { name: 'Silver constellation jacket' })).toBeInTheDocument();
+    expect(within(card).getByText('Clothing')).toBeInTheDocument();
+    expect(within(card).getByText('East courtyard')).toBeInTheDocument();
+    expect(within(card).getByText('Found on 4 December 2026')).toBeInTheDocument();
+    expect(within(card).queryByText(description)).not.toBeInTheDocument();
+
+    await userEvent.click(card);
+
+    expect(await screen.findByRole('heading', { name: 'Silver constellation jacket' })).toBeInTheDocument();
+    expect(screen.getByText(description)).toBeInTheDocument();
+  });
+
   it('defaults to Active, excludes claimed reports, and shows closed statuses in Closed', async () => {
     configureLiveReportLoad([
       makeLiveReport({ id: 'active-1', title: 'Active item', status: 'approved' }),

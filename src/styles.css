@@ -75,6 +75,15 @@
 @media (max-width:620px){.foundit-toast{top:72px;right:12px;max-width:calc(100vw - 24px);padding:11px 13px}}
 .foundit-toast.error{border-left-color:#c15b55}.foundit-toast.error .foundit-toast-mark{color:#9a3832;background:#f8e9e7}.foundit-toast.info{border-left-color:#79639a}.foundit-toast.info .foundit-toast-mark{color:#5b4779;background:#eeeaf4}
 
+/* Compact Board cards keep identifying details while leaving the full description to report detail. */
+.report-card p{display:none}
+.report-card .card-date{display:block}
+.card-footer{justify-content:flex-start}
+.status-claimed,.status-returned{color:var(--ink);background:var(--resolved)}
+@media (min-width:1101px){.report-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:621px) and (max-width:1100px){.report-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:460px){.report-grid{grid-template-columns:1fr}}
+
 /* Phone navigation: retain the existing controls and behavior in a labeled bottom bar. */
 @media (max-width: 620px) {
   .app-shell {
