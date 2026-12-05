@@ -44,6 +44,10 @@ describe('language preference persistence', () => {
     setLanguage('th');
     expect(t('School settings')).toBe('ตั้งค่าโรงเรียน');
   });
+  it('translates Lost and found board in English and Thai', () => {
+    expect(translations.en['Lost and found board']).toBe('Lost and found board');
+    expect(translations.th['Lost and found board']).toBe('บอร์ดรายงานสิ่งของ');
+  });
   it('saves locale changes made by a signed-in user', async () => {
     settings.fetchOwnAccountSettings.mockResolvedValue({ display_name: 'Niran', language: 'en', notify_report_updates: true, notify_claim_updates: false });
     settings.updateOwnAccountSettings.mockResolvedValue({ display_name: 'Niran', language: 'th', notify_report_updates: true, notify_claim_updates: false });

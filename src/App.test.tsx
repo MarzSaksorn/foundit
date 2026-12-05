@@ -131,7 +131,7 @@ describe('member account navigation and initial load', () => {
     expect(accountMenu).toHaveFocus();
     await user.keyboard('{Enter}');
     expect(await screen.findByRole('button', { name: 'Your account' })).toBeVisible();
-    expect(screen.getByRole('heading', { name: /look for it/i })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Lost and found board' })).toBeVisible();
     await user.keyboard('{Tab}');
     expect(screen.getByRole('button', { name: 'Your account' })).toHaveFocus();
     await user.keyboard('{Enter}');
@@ -181,12 +181,12 @@ describe('member account navigation and initial load', () => {
     render(<AppShell user={member} />);
 
     await userEvent.click(screen.getByRole('button', { name: /account menu/i }));
-    expect(screen.getByRole('heading', { name: /look for it/i })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Lost and found board' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Your account' })).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Your account' }));
     expect(await screen.findByRole('heading', { name: 'Account settings' })).toBeInTheDocument();
     await userEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: /board/i }));
-    expect(screen.getByRole('heading', { name: /look for it/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Lost and found board' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /report missing/i })).toBeVisible();
   });
 
@@ -196,7 +196,7 @@ describe('member account navigation and initial load', () => {
     await userEvent.click(screen.getByRole('button', { name: /account menu/i }));
     expect(screen.getByRole('button', { name: 'Your account' })).toBeVisible();
     expect(screen.queryByRole('button', { name: /school settings/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /look for it/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Lost and found board' })).toBeInTheDocument();
 
     expect(screen.queryByRole('heading', { name: 'School settings' })).not.toBeInTheDocument();
   });
@@ -457,7 +457,7 @@ describe('report detail navigation', () => {
       await waitFor(() => expect(scrollTo).toHaveBeenNthCalledWith(1, 0, 0));
 
       await userEvent.click(screen.getByRole('button', { name: /back to board/i }));
-      expect(await screen.findByRole('heading', { name: /look for it/i })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'Lost and found board' })).toBeInTheDocument();
       await waitFor(() => expect(scrollTo).toHaveBeenNthCalledWith(2, 0, 372));
     } finally {
       if (originalScrollY) Object.defineProperty(window, 'scrollY', originalScrollY);
@@ -487,6 +487,32 @@ describe('Board filters and sidebar interactions', () => {
     expect(screen.queryByText('Every report helps a classmate.')).not.toBeInTheDocument();
   });
 
+  it('renders the concise Figma Board title and omits the old hero and metrics', async () => {
+    configureLiveReportLoad([makeLiveReport({ id: 'board-visible', title: 'Visible board report', status: 'approved' })]);
+    render(<AppShell user={member} />);
+
+    expect(await screen.findByRole('heading', { name: 'Lost and found board' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Look for it/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('A shared place for Phichai School to reconnect lost things with their people.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total reports')).not.toBeInTheDocument();
+    expect(screen.queryByText('Found items')).not.toBeInTheDocument();
+    expect(screen.queryByText('Still missing')).not.toBeInTheDocument();
+    expect(screen.queryByText('A clear photo helps classmates recognize an item.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Approved and unresolved items from your school community.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Found', { selector: '.legend span' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Missing', { selector: '.legend span' })).not.toBeInTheDocument();
+    expect(document.querySelector('.breadcrumbs')).not.toBeInTheDocument();
+    expect(document.querySelector('.saved-note')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Help' })).not.toBeInTheDocument();
+    expect(document.querySelector('.avatar.mini')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Report missing/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Report found/i })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Search reports' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Filter reports' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Visible board report' })).toBeInTheDocument();
+  });
+
   it('defaults to Active, excludes claimed reports, and shows closed statuses in Closed', async () => {
     configureLiveReportLoad([
       makeLiveReport({ id: 'active-1', title: 'Active item', status: 'approved' }),
@@ -506,7 +532,7 @@ describe('Board filters and sidebar interactions', () => {
     configureLiveReportLoad([makeLiveReport({ id: 'public-approved', title: 'Visible approved report', status: 'approved', createdById: 'member-2' })]);
     accountFetch.ownLiveReports.mockResolvedValue([]);
     render(<AppShell user={member} />);
-    await screen.findByRole('heading', { name: /Look for it/i });
+    await screen.findByRole('heading', { name: 'Lost and found board' });
     await choose('Report status', 'Waiting');
     expect(screen.queryByRole('heading', { name: 'Visible approved report' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Someone elses pending report' })).not.toBeInTheDocument();
@@ -519,7 +545,7 @@ describe('Board filters and sidebar interactions', () => {
     configureLiveReportLoad([ownedApproved, ownedClaimed]);
     accountFetch.ownLiveReports.mockResolvedValue([privatePending, ownedApproved, ownedClaimed]);
     render(<AppShell user={member} />);
-    await screen.findByRole('heading', { name: /Look for it/i });
+    await screen.findByRole('heading', { name: 'Lost and found board' });
     expect(await screen.findByRole('heading', { name: 'Owned approved item' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Owned pending report' })).not.toBeInTheDocument();
     await choose('Report status', 'Waiting');
@@ -543,7 +569,7 @@ describe('Board filters and sidebar interactions', () => {
     configureLiveReportLoad([]);
     accountFetch.ownLiveReports.mockResolvedValue([privatePending]);
     render(<AppShell user={member} />);
-    await screen.findByRole('heading', { name: /Look for it/i });
+    await screen.findByRole('heading', { name: 'Lost and found board' });
     await choose('Report status', 'Waiting');
     expect(await screen.findByRole('heading', { name: 'Owned pending report' })).toBeInTheDocument();
 
@@ -602,7 +628,7 @@ describe('Board filters and sidebar interactions', () => {
       makeLiveReport({ id: 'missing-1', title: 'Missing red scarf', category: 'Clothing', location: 'Library' }),
     ]);
     render(<AppShell user={member} />);
-    await screen.findByRole('heading', { name: /Look for it/i });
+    await screen.findByRole('heading', { name: 'Lost and found board' });
     await choose('Report status', 'All');
     await choose('Report category', 'Clothing');
     await choose('Report location', 'Library');

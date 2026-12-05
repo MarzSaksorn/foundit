@@ -560,8 +560,8 @@ export function AppShell({ user, onSessionExpired }: { user?: User; onSessionExp
 
       <main className="main-content">
         <header className="topbar">
-          <div className="breadcrumbs"><span>Phichai School</span><span className="crumb-slash">/</span><strong>{view === 'account' ? t('Account settings') : view === 'school-settings' ? t('School settings') : view === 'my-reports' ? t('My Reports') : view === 'board' ? t('Community board') : t('Teacher moderation')}</strong></div>
-          <div className="topbar-actions"><LanguageToggle language={language} />{user && <button type="button" className="help-button notification-entry" aria-label={t('Notifications')} title={t('Notifications')} onClick={() => { setNotificationEntryPending(true); setView('account'); setSelectedId(null); }}>{accountNotifications.some((item) => !item.read_at) ? '•' : '○'}</button>}<span className="saved-note"><span className="online-dot" />{isSupabaseConfigured ? t('Live Supabase data') : t('Seeded demo data')}</span><button className="help-button" aria-label={t('Help')}>?</button><span className="avatar mini" aria-hidden="true">{user ? (user.email?.slice(0, 2).toUpperCase() || 'PS') : 'MR'}</span></div>
+          {view !== 'board' && <div className="breadcrumbs"><span>Phichai School</span><span className="crumb-slash">/</span><strong>{view === 'account' ? t('Account settings') : view === 'school-settings' ? t('School settings') : view === 'my-reports' ? t('My Reports') : t('Teacher moderation')}</strong></div>}
+          <div className="topbar-actions"><LanguageToggle language={language} />{user && <button type="button" className="help-button notification-entry" aria-label={t('Notifications')} title={t('Notifications')} onClick={() => { setNotificationEntryPending(true); setView('account'); setSelectedId(null); }}>{accountNotifications.some((item) => !item.read_at) ? '•' : '○'}</button>}{view !== 'board' && <><span className="saved-note"><span className="online-dot" />{isSupabaseConfigured ? t('Live Supabase data') : t('Seeded demo data')}</span><button className="help-button" aria-label={t('Help')}>?</button><span className="avatar mini" aria-hidden="true">{user ? (user.email?.slice(0, 2).toUpperCase() || 'PS') : 'MR'}</span></>}</div>
         </header>
 
         {view === 'account' && user && !accountProfile && accountLoading && <section className="board-page board-state" aria-live="polite" role="status"><div className="loading-pulse" /><h1>{t('Loading account settings…')}</h1></section>}
@@ -570,7 +570,7 @@ export function AppShell({ user, onSessionExpired }: { user?: User; onSessionExp
         {view === 'school-settings' && user && profileRole === 'admin' && schoolId && <SchoolSettingsView profile={{ id: user.id, school_id: schoolId, role: 'admin' }} />}
         {view === 'board' && !selectedReport && reportsLoading && <BoardLoading />}
         {view === 'board' && !selectedReport && !reportsLoading && reportsError && <BoardError onRetry={() => setReloadKey((key) => key + 1)} />}
-        {view === 'board' && !selectedReport && !reportsLoading && !reportsError && <BoardView reports={filteredReports} myReports={filteredOwnerReports} optionReports={[...reports, ...myReports]} total={reports.filter((report) => ['approved', 'claimed'].includes(report.status)).length} filters={filters} updateFilter={updateFilter} onOpenReport={openReport} onOpenComposer={openComposer} />}
+        {view === 'board' && !selectedReport && !reportsLoading && !reportsError && <BoardView reports={filteredReports} myReports={filteredOwnerReports} optionReports={[...reports, ...myReports]} filters={filters} updateFilter={updateFilter} onOpenReport={openReport} onOpenComposer={openComposer} />}
         {view === 'my-reports' && user && !selectedReport && reportsLoading && <BoardLoading />}
         {view === 'my-reports' && user && !selectedReport && !reportsLoading && (reportsError || ownLiveReportsError) && <BoardError onRetry={() => setReloadKey((key) => key + 1)} />}
         {view === 'my-reports' && user && !selectedReport && !reportsLoading && !reportsError && !ownLiveReportsError && <MyReportsView reports={myReports} leadCounts={leadCounts} leadCountsState={leadCountsState} onOpenReport={openReport} onCreateReport={openComposer} />}
@@ -644,20 +644,16 @@ function FilterSelect({ label, value, options, onChange }: { label: string; valu
   </Select>;
 }
 
-function BoardView({ reports, myReports, optionReports, total, filters, updateFilter, onOpenReport, onOpenComposer }: { reports: Report[]; myReports: Report[]; optionReports: Report[]; total: number; filters: ReportFilters; updateFilter: (key: keyof ReportFilters, value: string) => void; onOpenReport: (id: string) => void; onOpenComposer: (type: ReportType) => void }) {
+function BoardView({ reports, myReports, optionReports, filters, updateFilter, onOpenReport, onOpenComposer }: { reports: Report[]; myReports: Report[]; optionReports: Report[]; filters: ReportFilters; updateFilter: (key: keyof ReportFilters, value: string) => void; onOpenReport: (id: string) => void; onOpenComposer: (type: ReportType) => void }) {
   const availableOptions = useMemo(() => getReportFilterOptions(optionReports), [optionReports]);
   return (
     <section className="board-page">
       <div className="board-heading-row">
         <div>
-          <div className="eyebrow"><span className="eyebrow-line" />{t('Community board')}</div>
-          <h1>{t('Look for it')}<br /><em>{t('Leave a lead')}</em></h1>
-          <p className="lede">{t('A shared place for Phichai School to reconnect lost things with their people.')}</p>
+          <h1>{t('Lost and found board')}</h1>
         </div>
         <div className="heading-actions"><Button className="button secondary" variant="secondary" size="sm" onPress={() => onOpenComposer('missing')}><Icon name="plus" size={16} /> {t('Report missing')}</Button><Button className="button primary" variant="primary" size="sm" onPress={() => onOpenComposer('found')}><Icon name="plus" size={16} /> {t('Report found')}</Button></div>
       </div>
-
-      <div className="board-stats"><div className="stat-block"><strong>{total}</strong><span>{t('Total reports')}</span></div><div className="stat-divider" /><div className="stat-block"><strong>{reports.filter((report) => report.type === 'found').length}</strong><span>{t('Found items')}</span></div><div className="stat-divider" /><div className="stat-block"><strong>{reports.filter((report) => report.type === 'missing').length}</strong><span>{t('Still missing')}</span></div><div className="stat-callout"><Icon name="photo" size={17} /><span>{t('A clear photo helps classmates recognize an item.')}</span></div></div>
 
       <div className="board-toolbar">
         <div className="search-wrap"><Icon name="search" size={19} /><input aria-label={t('Search reports')} placeholder={t('Search by item or description')} value={filters.query} onChange={(event) => updateFilter('query', event.target.value)} /></div>
@@ -665,7 +661,7 @@ function BoardView({ reports, myReports, optionReports, total, filters, updateFi
 
       </div>
 
-      <div className="board-section-header"><div><h2>{t(filters.status === 'active' ? 'Active reports' : filters.status === 'waiting' ? 'Waiting reports' : filters.status === 'closed' ? 'Closed reports' : 'All reports')} <span>{reports.length}</span></h2><p>{t('Approved and unresolved items from your school community.')}</p></div><div className="legend"><span><i className="legend-dot found" />{t('Found')}</span><span><i className="legend-dot missing" />{t('Missing')}</span></div></div>
+      <div className="board-section-header"><div><h2>{t(filters.status === 'active' ? 'Active reports' : filters.status === 'waiting' ? 'Waiting reports' : filters.status === 'closed' ? 'Closed reports' : 'All reports')} <span>{reports.length}</span></h2></div></div>
       {reports.length > 0 ? <div className="report-grid">{reports.map((report) => <ReportCard key={report.id} report={report} onOpen={() => onOpenReport(report.id)} />)}</div> : <EmptyState onClear={() => { Object.entries(DEFAULT_BOARD_FILTERS).forEach(([key, value]) => updateFilter(key as keyof ReportFilters, value)); }} />}
       {myReports.length > 0 && <section className="my-submissions"><div className="board-section-header"><div><h2>{t('Your submissions')} <span>{myReports.length}</span></h2><p>{t('Only you and authorized teachers can see reports awaiting review.')}</p></div></div><div className="report-grid">{myReports.map((report) => <ReportCard key={report.id} report={report} showStatus onOpen={() => onOpenReport(report.id)} />)}</div></section>}
     </section>
