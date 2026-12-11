@@ -138,19 +138,30 @@ with sync_playwright() as p:
     check(detail_history.count() > 0, "detail history has an event")
     if detail_history.count():
         detail_event = detail_history.first.inner_text()
-        check(bool(detail_event.strip()) and any(ch.isdigit() for ch in detail_event), "detail history exposes actor and localized timestamp")
+        # This fixture's first event actor is hand-checked from the seeded record.
+        expected_actor = "ปวีณา ส."
+        check(expected_actor in detail_event, "detail history exposes the controlled fixture actor")
+        detail_time_text = detail_history.first.locator("span.text-muted-foreground").last.inner_text()
+        check(bool(__import__("re").search(r"\d{1,2}:\d{2}", detail_time_text)), "detail history exposes a Thai-localized time")
+        check(bool(__import__("re").search(r"\d{1,2} ธ.ค.", detail_time_text)), "detail history uses the Thai date format")
     page.screenshot(path=str(SHOTS / "desktop-detail.png"))
     page.click("#rd-claim-btn")
     page.wait_for_timeout(300)
     check(page.locator("#claim-dialog").evaluate("d => d.open"), "claim dialog opens")
     privacy_notice = safe_visible(page.locator("#claim-dialog"), "[data-i18n='claim.privacy']", "claim dialog privacy notice remains visible")
     if privacy_notice:
-        check(bool(privacy_notice.inner_text().strip()), "claim dialog privacy notice is localized and non-empty")
+        check("เห็นได้เฉพาะคุณและคุณครูผู้ตรวจสอบเท่านั้น" in privacy_notice.inner_text(), "claim dialog contains the known Thai privacy restriction")
     page.fill("#claim-text", "มีสติกเกอร์สีฟ้าที่ก้นขวดและรอยบุบด้านข้าง")
+    report_status_before_claim = safe_text(page, "#rd-status")
     page.click("#claim-form button[type=submit]")
     page.wait_for_timeout(400)
-    check(page.locator("#rd-claim-alert").is_visible(), "claim confirmation appears in detail")
-    check(not page.locator("#rd-status").is_visible(), "pending claim is distinct from report status")
+    pending_claim = page.locator("#rd-claim-alert")
+    check(pending_claim.is_visible() and "รอ" in pending_claim.inner_text(), "claim confirmation has a distinct Thai pending-claim label")
+    page.locator('.lang-btn[data-lang="en"]').first.evaluate("el => el.click()")
+    page.wait_for_timeout(150)
+    check(pending_claim.is_visible() and "Return request pending" in pending_claim.inner_text(), "claim confirmation has distinct English Return request pending label")
+    check(safe_text(page, "#rd-status") == report_status_before_claim, "submitting a claim leaves report status unchanged")
+    page.locator('.lang-btn[data-lang="th"]').first.evaluate("el => el.click()")
     lime_badges = page.locator(".badge-lime")
     if lime_badges.count():
         check(
@@ -180,10 +191,13 @@ with sync_playwright() as p:
     check(page.locator("#c-title").get_attribute("aria-invalid") == "true", "composer validates required title")
     page.fill("#c-title", "ถุงผ้าสีกรมท่า")
     page.fill("#c-desc", "ถุงผ้าใบสีกรมท่ามีลายดาวเล็ก ๆ พบที่ม้านั่งหน้าห้องสมุด")
+    page.locator("#c-handin").evaluate("el => { el.value = ''; el.dispatchEvent(new Event('change', {bubbles:true})); }")
+    check(page.locator("#c-handin").input_value() == "", "optional hand-in is blank at submission")
     page.click("#composer-submit")
     page.wait_for_timeout(400)
-    check(page.locator("#composer-dialog").evaluate("d => !d.open"), "composer closes after submit")
+    check(page.locator("#composer-dialog").evaluate("d => !d.open"), "valid report submits successfully with blank hand-in")
     check(page.locator("#board-grid .report-card").count() == 9, "submitted report appears on board")
+    check(page.locator("#my-grid .report-card").count() > 0 and "ถุงผ้าสีกรมท่า" in page.locator("#my-grid").inner_text(), "blank-hand-in report is retained in local report state")
     check(page.locator("#my-grid .report-card").count() > 0, "new report is visible in local my-reports state")
     page.screenshot(path=str(SHOTS / "desktop-after-submit.png"), full_page=True)
 
@@ -204,7 +218,11 @@ with sync_playwright() as p:
         page.wait_for_timeout(150)
         confirm = page.locator("dialog[open]").filter(has_text="")
         confirm_dialogs = page.locator("dialog[open]")
-        check(confirm_dialogs.count() > 0 and any(word in confirm_dialogs.last.inner_text().lower() for word in ("reject", "ปฏิเสธ")), "reject opens a localized confirmation")
+        confirm_open = confirm_dialogs.count() > 0 and any(word in confirm_dialogs.last.inner_text().lower() for word in ("reject", "ปฏิเสธ"))
+        check(confirm_open, "reject opens a localized confirmation")
+        if not confirm_open:
+            check(False, "rejection confirmation has a localized cancel action")
+            check(False, "rejection confirmation has a localized confirm action")
         if confirm_dialogs.count() > 0:
             cancel_button = confirm_dialogs.last.get_by_role("button", name=__import__("re").compile("cancel|ยกเลิก", __import__("re").I))
             if cancel_button.count():
@@ -217,13 +235,19 @@ with sync_playwright() as p:
                 if confirm_dialogs.count():
                     confirm_button = confirm_dialogs.last.get_by_role("button", name=__import__("re").compile("reject|ปฏิเสธ", __import__("re").I))
                     if confirm_button.count():
+                        previous_feedback = page.locator("[role='status'], [role='alert']").all_inner_texts()
                         confirm_button.first.click()
                         page.wait_for_timeout(300)
                         check(page.locator("#moderation-list [data-reject]").count() == queue_before_reject - 1, "confirmed rejection removes item from local queue")
                         toast = page.locator("[role='status'], [role='alert']")
-                        check(toast.count() > 0 and bool(toast.last.inner_text().strip()), "confirmed rejection announces localized feedback")
+                        feedback = toast.last.inner_text() if toast.count() else ""
+                        language_ok = ("ปฏิเสธ" in feedback or "ถูกปฏิเสธ" in feedback) if page.locator("html").get_attribute("lang") == "th" else ("reject" in feedback.lower() or "rejected" in feedback.lower())
+                        check(bool(feedback.strip()) and (feedback not in previous_feedback or toast.last.is_visible()), "rejection feedback is newly visible after confirmation")
+                        check(language_ok and bool(feedback.strip()), "rejection feedback identifies a rejection outcome in the active language")
                     else:
                         check(False, "rejection confirmation has a localized confirm action")
+                else:
+                    check(False, "rejection confirmation has a localized confirm action")
             else:
                 check(False, "rejection confirmation has a localized cancel action")
     else:
@@ -244,11 +268,21 @@ with sync_playwright() as p:
     safe_visible(page, "label[for='new-location']", "settings location field has a visible localized label")
     role_selectors = page.locator("#view-settings select")
     check(role_selectors.count() >= 2, "member role selectors are present")
-    if role_selectors.count():
-        for index in range(role_selectors.count()):
-            control = role_selectors.nth(index)
-            labelled = control.evaluate("el => { const l = el.labels && [...el.labels].some(x => x.innerText.trim()); const a = el.getAttribute('aria-label') || el.getAttribute('aria-labelledby'); return Boolean(l || a); }")
-            check(control.is_visible() and labelled, f"member role selector {index + 1} has visible localized label and accessible name")
+    for language, expected_labels in (("th", ("สิทธิ์", "บทบาท")), ("en", ("Role", "role"))):
+        page.click(f'.lang-btn[data-lang="{language}"] >> nth=0')
+        page.wait_for_timeout(180)
+        controls = page.locator("#view-settings select")
+        for index in range(controls.count()):
+            control = controls.nth(index)
+            visible_labels = [label.inner_text().strip() for label in control.locator("xpath=following-sibling::label|preceding-sibling::label").all() if label.is_visible()]
+            visible_labels += [label.inner_text().strip() for label in page.locator(f'label[for="{control.get_attribute("id")}"]').all() if label.is_visible()]
+            accessible_name = control.evaluate("el => (el.getAttribute('aria-label') || (el.labels ? [...el.labels].map(x => x.innerText.trim()).join(' ') : '')).trim()")
+            valid_label = any(any(token.casefold() in text.casefold() for token in expected_labels) for text in visible_labels)
+            meaningful_name = any(token.casefold() in accessible_name.casefold() for token in expected_labels)
+            check(control.is_visible() and valid_label, f"{language} member role selector {index + 1} has an actual visible localized label")
+            check(meaningful_name, f"{language} member role selector {index + 1} has a meaningful localized accessible name")
+    page.click('.lang-btn[data-lang="th"] >> nth=0')
+    page.wait_for_timeout(150)
     page.fill("#new-location", "ห้องพยาบาล")
     page.click("#add-location-form button[type=submit]")
     page.wait_for_timeout(300)
@@ -262,9 +296,15 @@ with sync_playwright() as p:
     if history_rows.count():
         row_text = history_rows.first.inner_text()
         times = history_rows.first.locator("time")
-        check(bool(row_text.strip()) and any(ch.isalpha() for ch in row_text), "activity history exposes actor and event details")
-        check(times.count() > 0 and times.first.is_visible() and bool(times.first.inner_text().strip()), "activity history exposes localized timestamp")
-    # Closed report detail must show its closed/returned status.
+        check("อรทัย ว." in row_text, "activity history identifies the controlled fixture decision-maker")
+        thai_time = times.first.inner_text() if times.count() else ""
+        check(times.count() > 0 and times.first.is_visible() and bool(__import__("re").search(r"\d{1,2}:\d{2}", thai_time)), "activity history exposes a Thai-localized time")
+        page.click('.lang-btn[data-lang="en"] >> nth=0')
+        page.wait_for_timeout(180)
+        english_time = history_rows.first.locator("time").first.inner_text() if history_rows.first.locator("time").count() else ""
+        check(bool(__import__("re").search(r"\d{1,2} [A-Za-z]{3},?", english_time)) and bool(__import__("re").search(r"\d{1,2}:\d{2}", english_time)), "activity history uses English month/day timestamp format in English locale")
+        page.click('.lang-btn[data-lang="th"] >> nth=0')
+    # Closed report detail must distinguish generic Closed from explicit Returned.
     page.click('[data-view="board"] >> nth=0')
     page.wait_for_timeout(200)
     closed_card = page.locator("#board-grid .report-card").filter(has_text="เครื่องคิดเลข")
@@ -273,8 +313,19 @@ with sync_playwright() as p:
     if closed_card.count():
         closed_card.first.click()
         page.wait_for_timeout(200)
-        check(page.locator("#rd-status").is_visible() and any(word in page.locator("#rd-status").inner_text().lower() for word in ("returned", "คืนแล้ว")), "closed report detail is labeled Closed/Returned")
+        # Existing RPT-1035 fixture explicitly says it was returned to its owner.
+        check(page.locator("#rd-status").is_visible() and any(word in page.locator("#rd-status").inner_text().lower() for word in ("returned", "คืนแล้ว")), "explicitly returned fixture shows Returned")
         page.click("#report-dialog [data-close-dialog]")
+        generic_closed = page.locator("#board-grid .report-card").filter(has_text="calculator")
+        if generic_closed.count():
+            generic_closed.first.click()
+            page.wait_for_timeout(200)
+            status_text = safe_text(page, "#rd-status").lower()
+            check(page.locator("#rd-status").is_visible() and ("closed" in status_text or "ปิดแล้ว" in status_text), "closed fixture without returned reason shows generic Closed")
+            check("returned" not in status_text and "คืนแล้ว" not in status_text, "generic Closed fixture is not mislabeled Returned")
+            page.click("#report-dialog [data-close-dialog]")
+        else:
+            check(False, "generic closed fixture without returned reason is available")
     else:
         check(False, "closed report fixture is visible for status-label regression")
 
