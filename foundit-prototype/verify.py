@@ -216,6 +216,24 @@ with sync_playwright() as p:
         handin_display.count() == 1 and handin_display.is_visible() and handin_display.get_attribute("data-report-handin") == "",
         "new blank-hand-in report retains an empty value in rendered report UI",
     )
+    page.click('[data-view="board"] >> nth=0')
+    page.click('[data-compose="found"]')
+    page.fill("#c-title", "กระเป๋าผ้าสีเขียว")
+    page.fill("#c-desc", "กระเป๋าผ้าสีเขียวมีป้ายชื่อเล็ก ๆ พบที่อาคารเรียน")
+    page.select_option("#c-handin", "cafeteria")
+    selected_handin = page.locator("#c-handin").input_value()
+    page.click("#composer-submit")
+    page.wait_for_timeout(350)
+    page.click('[data-view="my-reports"] >> nth=0')
+    selected_report = page.locator("#my-grid .report-card").filter(has_text="กระเป๋าผ้าสีเขียว")
+    selected_display = selected_report.locator("[data-report-handin]")
+    check(
+        selected_handin == "cafeteria"
+        and selected_display.count() == 1
+        and selected_display.is_visible()
+        and selected_display.get_attribute("data-report-handin") == selected_handin,
+        "new report retains selected hand-in value in rendered report UI",
+    )
     page.screenshot(path=str(SHOTS / "desktop-after-submit.png"), full_page=True)
 
     # Moderation

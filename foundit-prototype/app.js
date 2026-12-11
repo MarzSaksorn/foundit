@@ -34,7 +34,7 @@
   const STATUS = {
     open: { th: "เปิดอยู่", en: "Open" },
     pending: { th: "รอตรวจสอบ", en: "In review" },
-    closed: { th: "คืนแล้ว", en: "Returned" },
+    closed: { th: "ปิดแล้ว", en: "Closed" },
     rejected: { th: "ถูกปฏิเสธ", en: "Rejected" },
   };
 
@@ -56,6 +56,7 @@
       "nav.account": "บัญชี",
       "role.student": "นักเรียน · ม.5/2",
       "role.studentShort": "นักเรียน",
+      "role.member": "สมาชิก",
       "role.teacher": "คุณครู",
       "role.admin": "ผู้ดูแล",
       "board.title": "บอร์ดรายงานสิ่งของ",
@@ -84,6 +85,11 @@
       "settings.locations": "สถานที่ของโรงเรียน",
       "settings.locationsHint": "ใช้เป็นตัวเลือกในแบบฟอร์มและตัวกรอง",
       "settings.addLocation": "เพิ่ม",
+      "settings.newLocation": "ชื่อสถานที่ใหม่",
+      "settings.roleLabel": "สิทธิ์ของสมาชิก",
+      "settings.roleChanged": "อัปเดตสิทธิ์ตัวอย่างแล้ว",
+      "reject.title": "ยืนยันการปฏิเสธ",
+      "reject.message": "ต้องการปฏิเสธรายการ “{title}” ใช่หรือไม่ รายการจะถูกนำออกจากคิวตรวจสอบ",
       "settings.members": "สมาชิกในโรงเรียน",
       "settings.membersHint": "สิทธิ์ถูกตรวจสอบที่ฐานข้อมูล",
       "settings.invite": "เชิญสมาชิก",
@@ -117,7 +123,12 @@
       "empty.body": "ลองล้างตัวกรองหรือใช้คำค้นที่สั้นลง แล้วตรวจสอบอีกครั้ง",
       "status.open": "เปิดอยู่",
       "status.pending": "รอตรวจสอบ",
-      "status.closed": "คืนแล้ว",
+      "status.closed": "ปิดแล้ว",
+      "status.returned": "คืนแล้ว",
+      "status.rejected": "ถูกปฏิเสธ",
+      "claim.pendingBadge": "คำขอรับคืนรอตรวจสอบ",
+      "composer.handinOptional": "สถานที่จัดเก็บ (ไม่บังคับ)",
+      "composer.noHandin": "ไม่ระบุ",
       "detail.location": "สถานที่",
       "detail.date": "วันที่",
       "detail.reporter": "ผู้แจ้ง",
@@ -132,7 +143,7 @@
       "claim.placeholder": "เช่น ลักษณะเฉพาะ รอยขีดข่วน สติกเกอร์ หรือของที่อยู่ข้างใน",
       "claim.error": "กรุณากรอกรายละเอียดอย่างน้อย 10 ตัวอักษร",
       "claim.submit": "ส่งคำขอรับคืน",
-      "claim.pendingNotice": "คำขอรับคืนของคุณถูกส่งแล้ว คุณครูจะตรวจสอบและติดต่อกลับผ่านการแจ้งเตือน",
+      "claim.pendingNotice": "คำขอรับคืนรอตรวจสอบ คุณครูจะตรวจสอบและติดต่อกลับผ่านการแจ้งเตือน",
       "notif.title": "การแจ้งเตือน",
       "notif.markRead": "อ่านทั้งหมด",
       "notif.one": "รายการ “เคสหูฟังไร้สายสีดำ” ได้รับการอนุมัติแล้ว",
@@ -192,6 +203,7 @@
       "nav.account": "Account",
       "role.student": "Student · Grade 11/2",
       "role.studentShort": "Student",
+      "role.member": "Member",
       "role.teacher": "Teacher",
       "role.admin": "Admin",
       "board.title": "Lost & found board",
@@ -220,6 +232,11 @@
       "settings.locations": "School locations",
       "settings.locationsHint": "Used in report forms and filters",
       "settings.addLocation": "Add",
+      "settings.newLocation": "New location name",
+      "settings.roleLabel": "Member role",
+      "settings.roleChanged": "Demo role updated",
+      "reject.title": "Confirm rejection",
+      "reject.message": "Reject “{title}”? This report will be removed from the review queue.",
       "settings.members": "School members",
       "settings.membersHint": "Access is enforced in the database",
       "settings.invite": "Invite member",
@@ -253,7 +270,12 @@
       "empty.body": "Try clearing the filters or using a shorter search term.",
       "status.open": "Open",
       "status.pending": "In review",
-      "status.closed": "Returned",
+      "status.closed": "Closed",
+      "status.returned": "Returned",
+      "status.rejected": "Rejected",
+      "claim.pendingBadge": "Return request pending",
+      "composer.handinOptional": "Hand-in location (optional)",
+      "composer.noHandin": "Not specified",
       "detail.location": "Location",
       "detail.date": "Date",
       "detail.reporter": "Reported by",
@@ -268,7 +290,7 @@
       "claim.placeholder": "For example: scratches, stickers, or what is inside",
       "claim.error": "Please enter at least 10 characters",
       "claim.submit": "Send request",
-      "claim.pendingNotice": "Your claim was sent. A teacher will review it and notify you.",
+      "claim.pendingNotice": "Return request pending. A teacher will review it and notify you.",
       "notif.title": "Notifications",
       "notif.markRead": "Mark all read",
       "notif.one": "“Black wireless earbuds case” was approved",
@@ -469,6 +491,7 @@
       location: "room32",
       date: "2026-11-29",
       status: "closed",
+      closeReason: "returned",
       mine: false,
       reporter: { th: "กิตติศักดิ์ จ.", en: "Kittisak J." },
       desc: {
@@ -513,8 +536,8 @@
       mine: false,
       reporter: { th: "ชลิตา ม.", en: "Chalita M." },
       desc: {
-        th: "กล่องข้าวสี่เหลี่ยมสีเขียวอ่อน ฝาล็อกสี่ด้าน พบที่โต๊ะโรงอาหารและคืนเจ้าของแล้ว",
-        en: "Pale green rectangular lunch box with four clips. Found on a cafeteria table and returned to its owner.",
+        th: "กล่องข้าวสี่เหลี่ยมสีเขียวอ่อน ฝาล็อกสี่ด้าน พบที่โต๊ะโรงอาหารและส่งเข้าจุดรับของหาย",
+        en: "Pale green rectangular lunch box with four clips. Found on a cafeteria table and left at the lost-and-found desk.",
       },
       img: "assets/item-lunchbox.jpg",
       claim: null,
@@ -524,6 +547,13 @@
       ],
     },
   ];
+
+  const MEMBERS = [
+    { id: "sirin", initials: "กม", name: "ศิรินทร์ กมลดี", email: "sirin@school.ac.th", role: "member", tone: "bg-primary/10 text-primary" },
+    { id: "orathai", initials: "อร", name: "อรทัย วัฒนา", email: "orathai@school.ac.th", role: "teacher", tone: "bg-destructive/10 text-destructive" },
+    { id: "thanakorn", initials: "ธน", name: "ธนกร ศรีสุข", email: "thanakorn@school.ac.th", role: "admin", tone: "bg-muted text-muted-foreground" },
+  ];
+  let pendingRejectId = null;
 
   /* ---------- Filters ---------- */
 
@@ -636,14 +666,15 @@
   /* ---------- Rendering ---------- */
 
   function statusBadge(report) {
+    if (report.status === "rejected") return `<span class="badge badge-neutral">${t("status.rejected")}</span>`;
     if (report.status === "pending") {
       return `<span class="badge badge-neutral">${icon("clock", "size-3")}${t("status.pending")}</span>`;
     }
     if (report.status === "closed") {
-      return `<span class="badge badge-lime">${icon("check", "size-3")}${t("status.closed")}</span>`;
+      return `<span class="badge badge-lime">${icon("check", "size-3")}${t(report.closeReason === "returned" ? "status.returned" : "status.closed")}</span>`;
     }
     if (report.claim && report.claim.status === "pending") {
-      return `<span class="badge badge-lime">${t("detail.claimed")}</span>`;
+      return `<span class="badge badge-lime">${t("claim.pendingBadge")}</span>`;
     }
     return "";
   }
@@ -835,6 +866,17 @@
         </button>
       </li>`
     ).join("");
+    document.getElementById("member-list").innerHTML = MEMBERS.map((member) => `
+      <li class="flex items-center gap-3 px-4 py-3">
+        <span class="flex size-9 items-center justify-center rounded-full ${member.tone} text-[12px] font-bold">${esc(member.initials)}</span>
+        <div class="min-w-0 flex-1"><p class="truncate text-[13px] font-medium">${esc(member.name)}</p><p class="truncate text-[11.5px] text-muted-foreground">${esc(member.email)}</p></div>
+        <label class="sr-only" for="member-role-${esc(member.id)}">${esc(t("settings.roleLabel"))}: ${esc(member.name)}</label>
+        <select class="select-native h-9 w-[130px] text-[12px]" id="member-role-${esc(member.id)}" data-member-role="${esc(member.id)}" aria-label="${esc(t("settings.roleLabel"))}: ${esc(member.name)}">
+          <option value="member" ${member.role === "member" ? "selected" : ""}>${esc(t("role.member"))}</option>
+          <option value="teacher" ${member.role === "teacher" ? "selected" : ""}>${esc(t("role.teacher"))}</option>
+          <option value="admin" ${member.role === "admin" ? "selected" : ""}>${esc(t("role.admin"))}</option>
+        </select>
+      </li>`).join("");
   }
 
   function renderAll() {
@@ -936,7 +978,7 @@
     document.getElementById("rd-type").className = `badge ${type.cls}`;
     const status = document.getElementById("rd-status");
     status.className = `badge ${report.status === "closed" ? "badge-lime" : "badge-neutral"}`;
-    status.textContent = report.status === "closed" ? t("status.closed") : report.status === "pending" ? t("status.pending") : "";
+    status.textContent = report.status === "closed" ? t(report.closeReason === "returned" ? "status.returned" : "status.closed") : report.status === "pending" ? t("status.pending") : report.status === "rejected" ? t("status.rejected") : "";
     status.classList.toggle("hidden", report.status === "open");
     document.getElementById("rd-title").textContent = report.title[state.lang];
     document.getElementById("rd-meta").textContent = `${report.reporter[state.lang]} · ${t("detail.date")} ${fmtDate(report.date)}`;
@@ -1047,10 +1089,11 @@
     fillSelect(
       document.getElementById("c-handin"),
       [
+        { value: "", label: t("composer.noHandin") },
         { value: "office", label: state.lang === "th" ? "ห้องธุรการ" : "Front office" },
         ...LOCATIONS.filter((l) => l.active).map((l) => ({ value: l.id, label: l[state.lang] })),
       ],
-      "office"
+      ""
     );
     document.getElementById("c-date").value = "2026-12-05";
     document.getElementById("c-date").max = "2026-12-05";
@@ -1120,6 +1163,14 @@
       toast(`${t("toast.rejected")} · ${report.title[state.lang]}`, "error");
     }
     renderAll();
+  }
+
+  function requestReject(id) {
+    const report = reports.find((r) => r.id === id);
+    if (!report) return;
+    pendingRejectId = id;
+    document.getElementById("reject-message").textContent = t("reject.message").replace("{title}", report.title[state.lang]);
+    document.getElementById("reject-dialog").showModal();
   }
 
   /* ---------- Wiring ---------- */
@@ -1281,7 +1332,7 @@
       const approve = event.target.closest("[data-approve]");
       if (approve) return decide(approve.dataset.approve, true);
       const reject = event.target.closest("[data-reject]");
-      if (reject) return decide(reject.dataset.reject, false);
+      if (reject) return requestReject(reject.dataset.reject);
       const compose = event.target.closest("[data-compose]");
       if (compose) openComposer(compose.dataset.compose);
     });
@@ -1345,6 +1396,25 @@
       toast(t(loc.active ? "toast.restored" : "toast.removed"));
     });
     document.getElementById("invite-button").addEventListener("click", () => toast(t("toast.invite"), "info"));
+    document.getElementById("member-list").addEventListener("change", (event) => {
+      const select = event.target.closest("[data-member-role]");
+      if (!select) return;
+      const member = MEMBERS.find((item) => item.id === select.dataset.memberRole);
+      if (!member) return;
+      member.role = select.value;
+      toast(t("settings.roleChanged"), "info");
+    });
+    document.getElementById("reject-cancel").addEventListener("click", () => {
+      pendingRejectId = null;
+      document.getElementById("reject-dialog").close();
+    });
+    document.getElementById("reject-confirm").addEventListener("click", () => {
+      if (!pendingRejectId) return;
+      const id = pendingRejectId;
+      pendingRejectId = null;
+      document.getElementById("reject-dialog").close();
+      decide(id, false);
+    });
     document.getElementById("sign-out").addEventListener("click", () => toast(t("toast.signedOut"), "info"));
     // Tweaks
     document.getElementById("tweaks-toggle").addEventListener("click", () => {

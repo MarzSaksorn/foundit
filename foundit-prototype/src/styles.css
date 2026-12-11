@@ -217,7 +217,8 @@
   }
 
   .badge-lime {
-    @apply bg-lime font-semibold text-foreground;
+    @apply bg-lime font-semibold;
+    color: #18231b;
   }
 
   .badge-outline {
