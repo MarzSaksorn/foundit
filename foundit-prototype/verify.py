@@ -38,6 +38,7 @@ with sync_playwright() as p:
     page.goto(URL, wait_until="networkidle")
     page.wait_for_timeout(500)
 
+    check(not console_errors, f"browser console/page errors are absent: {console_errors}")
     check(page.locator("header .lang-btn").count() == 0, "header language toggle is removed")
     check(page.locator("#sidebar .lang-btn").count() == 2, "sidebar language toggle remains available")
     check(page.locator("#school-switcher").count() == 0, "sidebar school switcher is removed")
