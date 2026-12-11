@@ -148,6 +148,8 @@
       "composer.dateFound": "วันที่พบ",
       "composer.dateLost": "วันที่ทำหาย",
       "composer.handin": "สถานที่จัดเก็บ",
+      "report.handin": "สถานที่ส่งมอบ",
+      "report.handinEmpty": "ไม่ระบุ",
       "composer.desc": "รายละเอียด",
       "composer.descPh": "อธิบายลักษณะ สี ยี่ห้อ หรือจุดสังเกต เพื่อให้เจ้าของตรวจสอบได้ง่าย",
       "composer.photo": "รูปภาพ",
@@ -282,6 +284,8 @@
       "composer.dateFound": "Date found",
       "composer.dateLost": "Date lost",
       "composer.handin": "Hand-in location",
+      "report.handin": "Hand-in location",
+      "report.handinEmpty": "Not specified",
       "composer.desc": "Description",
       "composer.descPh": "Describe colour, brand, or anything that helps the owner recognise it.",
       "composer.photo": "Photo",
@@ -647,6 +651,9 @@
   function cardHTML(report) {
     const type = TYPE[report.type];
     const badge = statusBadge(report);
+    const handin = report.handinLocation !== undefined
+      ? `<p data-report-handin="${esc(report.handinLocation)}" class="text-[12px] text-muted-foreground">${esc(t("report.handin"))}: ${esc(report.handinLocation || t("report.handinEmpty"))}</p>`
+      : "";
     return `
       <a class="report-card group animate-fade-in" href="#report/${esc(report.id)}" data-report="${esc(report.id)}"
          aria-label="${esc(report.title[state.lang])} · ${esc(type[state.lang])} · ${esc(locLabel(report.location))}">
@@ -660,6 +667,7 @@
             <h3 class="min-w-0 text-[15px] font-semibold leading-snug text-foreground">${esc(report.title[state.lang])}</h3>
             <span class="badge badge-neutral shrink-0">${esc(catLabel(report.category))}</span>
           </div>
+          ${handin}
           <div class="mt-auto flex items-center justify-between gap-2 text-[12px] text-muted-foreground">
             <span class="inline-flex min-w-0 items-center gap-1.5">
               ${icon("pin", "size-[15px] shrink-0")}
@@ -1079,6 +1087,7 @@
       title: { th: title.value.trim(), en: title.value.trim() },
       category: document.getElementById("c-category").value,
       location,
+      ...(type === "found" ? { handinLocation: document.getElementById("c-handin").value } : {}),
       date: document.getElementById("c-date").value || "2026-12-05",
       status: "pending",
       mine: true,

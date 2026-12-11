@@ -211,6 +211,11 @@ with sync_playwright() as p:
     page.wait_for_timeout(200)
     my_report = page.locator("#my-grid .report-card").filter(has_text="ถุงผ้าสีกรมท่า")
     check(my_report.count() == 1 and my_report.first.is_visible(), "new report is visible in local my-reports state")
+    handin_display = my_report.locator("[data-report-handin]")
+    check(
+        handin_display.count() == 1 and handin_display.is_visible() and handin_display.get_attribute("data-report-handin") == "",
+        "new blank-hand-in report retains an empty value in rendered report UI",
+    )
     page.screenshot(path=str(SHOTS / "desktop-after-submit.png"), full_page=True)
 
     # Moderation
