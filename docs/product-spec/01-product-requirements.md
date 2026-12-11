@@ -130,7 +130,8 @@ The supplied mobile sheet shows five filter groups: report type, item type, loca
 The two desktop dialog references show separate missing and found forms. Both include item name, category, event date, description, optional image, and a submit action. Their location fields differ by report type.
 
 - Missing report: title, item category, place lost, date lost, description, optional photo.
-- Found report: title, item category, place found, date found, designated hand-in/storage place, description, optional photo.
+- Found report: title, item category, place found, date found, description, hand-in/storage place (optional; may be left blank), and optional photo. The hand-in/storage place is not required to submit.
+- Keep report type (`missing` / `found`), report workflow status, close reason, and claim state as separate concepts. A claim's state must not replace the report's status. Use **Closed** as the generic report status; use **Returned** only when the recorded close reason explicitly says the item was returned.
 - Show the selected report type in the dialog heading and use the same green/red semantic action colors as the board.
 - Validate required fields, trim whitespace, prevent future event dates unless a documented exception is allowed, and preserve entered data when a recoverable network/upload error occurs.
 - Show an upload preview and a clear remove/replace action.
@@ -154,7 +155,7 @@ The moderation reference shows a title, a review count, report cards, and quick 
 - Only authorized teachers/admins can enter the queue or take an action.
 - Show pending reports newest first by default, with a visible count.
 - Show enough report context and the photo to make a decision.
-- Approve or reject with a confirmation/decision reason where appropriate. Do not allow an accidental one-tap rejection without clear feedback.
+- Present moderation actions with explicit visible text and accessible names, such as **Approve report** and **Reject report**. Show a confirmation step before applying a rejection and give clear success or error feedback identifying the report; do not allow an accidental one-tap rejection. Do not invent a mandatory rejection-reason policy.
 - Record the actor, action, timestamp, and optional reason in an append-only event record.
 - Reflect the decision on the report and notify its owner in-app.
 - If the queue is empty, show a calm, clearly worded empty state.
@@ -174,7 +175,7 @@ The moderation reference shows a title, a review count, report cards, and quick 
 The supplied administrator screen shows controls for member email/access status and for managing school locations.
 
 - Add or update a school member by email and set their access status.
-- Assign a role with least privilege (member, teacher/moderator, school admin). Role selection is necessary for the access-rights goal; it is not clearly visible in the screenshot and is a proposal.
+- Assign a role with least privilege (member, teacher/moderator, school admin). Explicit role selection is included in MVP 1 through ADM-01 (P0); it is necessary for the access-rights goal, although not clearly visible in the screenshot. MVP 2 may add invitations and account activation operations, but does not defer role selection.
 - Provide a confirmation when changing or disabling a school member.
 - List storage/hand-in locations with edit and remove controls; allow a new location to be added.
 - Prevent deletion from breaking reports that reference a location. **Proposed:** archive/inactivate a location once used, while preserving its historical label.

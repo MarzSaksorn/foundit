@@ -131,6 +131,7 @@ Structure: image area; report type chip over image; optional secondary state chi
 - Use a consistent image box ratio (initial target around 2.2:1) across cards. Provide a meaningful fallback when no photo exists.
 - Place the report type chip at the image’s upper-left; reserve the upper-right for a secondary state only when needed.
 - Keep category as a neutral chip; do not use the type color for every card element.
+- Keep report type (`missing` / `found`), report workflow status, close reason, and claim status distinct in data and presentation. Use **Closed** as the generic report-status label; show **Returned** only when an explicit return reason is recorded. A pending claim is labeled **Return request pending** and does not change the report-status badge.
 - If the whole card opens detail, make it one semantic link/button and avoid nesting separate interactive controls inside it.
 - Give card images concise alt text such as “Black leather wallet, open,” when content makes that description available. If the image is decorative/redundant with an adjacent title, use a suitable empty alt.
 
@@ -153,7 +154,8 @@ Structure: image area; report type chip over image; optional secondary state chi
 ### Moderation card
 
 - Preserve report-card information while adding explicit approve and reject controls.
-- Buttons must have text/accessible names, distinct semantics, focus states, and a clear confirmation if a decision is irreversible.
+- Use explicit visible button labels and matching accessible names: **Approve report** and **Reject report**. Buttons need distinct semantics and visible focus states; do not rely on a lone icon or color.
+- Show a confirmation step before applying rejection, identify the report in the confirmation, and announce clear success or error feedback that identifies the report and outcome through a semantic live region. Do not require a rejection reason unless school policy decides otherwise.
 - Do not use a lone green check or red X as the only explanation for the action.
 
 ### Settings controls

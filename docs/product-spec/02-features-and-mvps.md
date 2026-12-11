@@ -13,7 +13,7 @@ A feature is accepted only when it works for the applicable role, on phone and d
 
 ## 2. Core lifecycle definitions
 
-Keep **report type** separate from **report status**. A missing/found type identifies what the report is about; it is not a workflow state.
+Treat four concepts independently: **report type** (`missing` / `found`) identifies what the report is about; **report workflow status** (`pending`, `open`, `rejected`, `closed`) tracks moderation and report progress; **close reason** records why a report was closed; and **claim status** tracks a separate private claim (`pending`, `approved`, `declined`, `cancelled`, or `returned`). Claim status never substitutes for report workflow status.
 
 ### Proposed report lifecycle
 
@@ -22,14 +22,12 @@ stateDiagram-v2
   [*] --> PendingReview: member submits
   PendingReview --> Open: teacher approves
   PendingReview --> Rejected: teacher rejects
-  Open --> ClosedRecovered: item is returned / found
-  Open --> ClosedOther: member or authorized staff closes
+  Open --> Closed: member or authorized staff closes; retain close reason
   Rejected --> [*]
-  ClosedRecovered --> [*]
-  ClosedOther --> [*]
+  Closed --> [*]
 ```
 
-The visible filters suggest “searching,” “pending review,” and “closed.” Use **Open / Searching** as the displayed label for approved active reports and **Closed** as the filter grouping for resolved/withdrawn reports. Retain the specific close reason in the record. The exact taxonomy requires school validation.
+The visible filters suggest “searching,” “pending review,” and “closed.” Use **Open / Searching** as the displayed label for approved active reports and **Closed** as the generic report status and filter grouping for reports that are no longer active. Retain a separate close reason in the record; use **Returned** as a displayed resolution label only when the recorded close reason explicitly says the item was returned. Exact additional close reasons and the broader taxonomy remain subject to school validation.
 
 ### Proposed claim lifecycle
 
@@ -43,7 +41,7 @@ stateDiagram-v2
   Returned --> [*]
 ```
 
-A claim is a separate private record. It must not overwrite the report’s type or expose its evidence in the report feed.
+A claim is a separate private record. Show **Return request pending** while a claim is pending; claim activity must not overwrite report type or report workflow status, or expose evidence in the report feed.
 
 ## 3. Role capability matrix
 
@@ -115,7 +113,7 @@ A claim is a separate private record. It must not overwrite the report’s type 
 | ID | Requirement | Acceptance criteria | Priority |
 |---|---|---|---|
 | MOD-01 | Show pending report count and review queue. | Count matches the authorized school’s pending queue; list is paginated and sorted by oldest pending first or a documented default; empty state is explicit. | P0 |
-| MOD-02 | Approve or reject a report. | Only moderator/admin can act; confirmation/feedback identifies the report; action persists to the server and appends a history event. | P0 |
+| MOD-02 | Approve or reject a report. | Only moderator/admin can act; actions have explicit visible labels and accessible names **Approve report** and **Reject report**. Show a confirmation step before applying a rejection; provide clear success/error feedback identifying the report; action persists to the server and appends a history event. | P0 |
 | MOD-03 | Add an optional decision reason. | Reason is retained for audit and visible only to intended roles; a rejection reason is shown to the reporter only if the school policy permits. | P0 |
 | CLM-01 | Submit a private claim/return request. | Claim form is linked to one report; claimant text is stored separately from report content; claimant receives a receipt/status. | P0 |
 | CLM-02 | Restrict claim evidence. | Only claimant and authorized reviewer can read claim details; evidence is never returned in board queries, report-card data, or general notifications. | P0 |
@@ -126,7 +124,7 @@ A claim is a separate private record. It must not overwrite the report’s type 
 
 | ID | Requirement | Acceptance criteria | Priority |
 |---|---|---|---|
-| ADM-01 | Add/update a school member by email. | Admin can enter an email, choose role/access state, save, and see a result; invalid email, unknown account, and duplicate membership have clear handling. | P0 |
+| ADM-01 | Add/update a school member by email. | Admin can enter an email, explicitly choose role/access state, save, and see a result; invalid email, unknown account, and duplicate membership have clear handling. Role selection is P0/MVP 1. | P0 |
 | ADM-02 | Change member access. | Admin can activate/deactivate membership; disabling removes access immediately without deleting the member’s report history. | P0 |
 | ADM-03 | Manage school locations. | Admin can create, rename, retire, and list locations; existing report references remain understandable after a location is retired. | P0 |
 | ADM-04 | Gate administrative screens and writes. | Non-admins cannot access settings through navigation, direct URL, or direct Supabase API calls. | P0 |
@@ -148,7 +146,7 @@ A claim is a separate private record. It must not overwrite the report’s type 
 | Release | Required features | Exit condition |
 |---|---|---|
 | **MVP 1 — School pilot** | NAV-01–05, BRD-01–12, RPT-01–07, MYP-01–02, HIS-01–02, MOD-01–03, CLM-01–04, ADM-01–04, LOC-01–02, NOT-01, ACC-01–03. | A member reports, another member discovers it, a moderator reviews it, a member submits a private claim, and staff record return. All writes use Supabase and all access rules pass RLS tests. |
-| **MVP 2 — School operations** | Full notification inbox NOT-02; richer member invitation/activation handling; review queue aging and handoff; configurable categories; admin export and operational audit views, subject to privacy approval. | Pilot staff can manage membership and review work without manual database operations. |
+| **MVP 2 — School operations** | Full notification inbox NOT-02; richer member invitation and account-activation operations; review queue aging and handoff; configurable categories; admin export and operational audit views, subject to privacy approval. Role selection is already delivered in MVP 1 through ADM-01 and is not new MVP 2 work. | Pilot staff can manage membership and review work without manual database operations. |
 | **Later candidates** | Push/email, multi-school member UI, bulk moderation, image similarity, analytics dashboards. | Separate validation and approval required; none is needed to prove MVP 1. |
 
 ## 6. Key end-to-end acceptance scenarios
