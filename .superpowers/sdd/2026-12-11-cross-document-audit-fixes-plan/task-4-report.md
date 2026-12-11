@@ -252,3 +252,266 @@ The `caniuse-lite` outdated metadata warning remains non-fatal. Browser console/
 ## Commit
 
 Commit is to be created locally on `rebirth` with author `MarzSaksorn <mark94849@proton.me>`. Do not push until whole-branch review is complete.
+
+
+## Fix round 1 — Full-harness browser error guard
+
+Changed files: `foundit-prototype/verify.py` and this report only. The verifier continues to use one `console_errors` accumulator. It now collects both console errors and uncaught `pageerror` events from desktop and mobile pages, and asserts the accumulator is empty only after all mobile interactions. No production behavior changed.
+
+### RED probe
+
+Exact command:
+```bash
+(python3 -m http.server 8000 --directory foundit-prototype >/tmp/task4fix-red-server.log 2>&1 & echo $! >/tmp/task4fix-red-server.pid); sleep 1; set +e; python3 foundit-prototype/verify.py > /tmp/task4fix-red-harness.log 2>&1; code=$?; kill "$(cat /tmp/task4fix-red-server.pid)" 2>/dev/null; wait "$(cat /tmp/task4fix-red-server.pid)" 2>/dev/null; echo "RED_HARNESS_EXIT=$code"; cat /tmp/task4fix-red-harness.log; echo "--- SERVER LOG ---"; cat /tmp/task4fix-red-server.log; test "$code" -ne 0
+```
+A temporary `page.evaluate("console.error('synthetic check probe')")` was placed after desktop navigation/settle and removed before the green run. The full harness reached its final error assertion and failed as intended (exit 1):
+```text
+RED_HARNESS_EXIT=1
+PASS header language toggle is removed
+PASS sidebar language toggle remains available
+PASS sidebar school switcher is removed
+PASS Thai school name is Phichai School
+PASS desktop sidebar floats clear of all viewport edges
+PASS desktop sidebar has pill-like rounded corners
+PASS main content clears the expanded floating sidebar
+PASS main content clears the collapsed floating sidebar
+PASS dark-mode toggle remains reachable when sidebar is collapsed
+PASS collapsed dark-mode toggle keeps its Thai accessible name
+PASS sidebar dark-mode switch is available
+PASS dark-mode switch exposes its initial off state
+PASS dark-mode switch activates the dark theme and announces its state
+PASS dark mode changes the page surface palette
+PASS dark theme preference is saved
+PASS dark theme preference is restored after reload
+PASS switching back restores and saves light mode
+PASS board renders 8 cards
+PASS Thai board title renders
+PASS no horizontal overflow at 1440
+PASS search narrows to 1 card
+PASS search clear restores 8 cards
+PASS type dropdown opens
+PASS missing filter shows 3 cards
+PASS active filter count is 1
+PASS detail dialog opens
+PASS detail history has an event
+PASS detail history exposes the controlled fixture actor
+PASS detail history exposes a Thai-localized time
+PASS detail history uses the Thai date format
+PASS claim dialog opens
+PASS claim dialog privacy notice remains visible
+PASS claim dialog shows the Thai privacy restriction
+PASS claim dialog shows the English privacy restriction
+PASS claim confirmation has a distinct Thai pending-claim label
+PASS claim confirmation has distinct English Return request pending label
+PASS submitting a claim leaves report status unchanged
+PASS lime status badges use dark text
+PASS composer opens
+PASS found-report hand-in location control is visible
+PASS hand-in location has a visible localized label
+PASS hand-in location is visibly optional
+PASS report location has a visible localized label
+PASS hand-in location may be left blank
+PASS composer validates required title
+PASS optional hand-in is blank at submission
+PASS valid report submits successfully with blank hand-in
+PASS submitted report appears on board
+PASS new blank-hand-in report is visible on the board
+PASS optional hand-in remains blank after successful submission
+PASS new report is visible in local my-reports state
+PASS new blank-hand-in report retains an empty value in rendered report UI
+PASS new report retains selected hand-in value in rendered report UI
+PASS moderation view opens
+PASS approving reduces the review queue
+PASS reject opens a localized confirmation
+PASS cancelling rejection preserves moderation queue
+PASS confirmed rejection removes item from local queue
+PASS rejection feedback is newly visible after confirmation
+PASS rejection feedback identifies a rejection outcome in the active language
+PASS English switch updates title
+PASS English school name is Phichai School
+PASS theme switch accessible name updates to English
+PASS settings location field has a visible localized label
+PASS member role selectors are present
+PASS th member role selector 1 has an actual visible localized label
+PASS th member role selector 1 has a meaningful localized accessible name
+PASS th member role selector 2 has an actual visible localized label
+PASS th member role selector 2 has a meaningful localized accessible name
+PASS th member role selector 3 has an actual visible localized label
+PASS th member role selector 3 has a meaningful localized accessible name
+PASS en member role selector 1 has an actual visible localized label
+PASS en member role selector 1 has a meaningful localized accessible name
+PASS en member role selector 2 has an actual visible localized label
+PASS en member role selector 2 has a meaningful localized accessible name
+PASS en member role selector 3 has an actual visible localized label
+PASS en member role selector 3 has a meaningful localized accessible name
+PASS new location appears
+PASS activity history has entries
+PASS activity history identifies the controlled fixture decision-maker
+PASS activity history exposes a Thai-localized time
+PASS activity history uses English month/day timestamp format in English locale
+PASS explicitly returned fixture shows Returned
+PASS RPT-1035 without closeReason displays generic Closed
+PASS RPT-1035 generic Closed is not mislabeled Returned
+PASS no horizontal overflow at 390
+PASS mobile bottom nav visible
+PASS mobile filter sheet opens
+PASS mobile found filter shows 5 cards
+FAIL browser console/page errors are absent: ['synthetic check probe']
+
+console errors: ['synthetic check probe']
+problems: ["browser console/page errors are absent: ['synthetic check probe']"]
+--- SERVER LOG ---
+127.0.0.1 - - [11/Dec/2026 05:31:34] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:34] "GET /styles.css HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:34] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:35] "GET /assets/item-notebook.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:35] "GET /assets/item-pencilcase.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:35] "GET /assets/item-earbuds.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:35] "GET /assets/item-bottle.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:35] "GET /assets/item-umbrella.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:35] "GET /assets/item-lanyard.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:35] "GET /assets/item-calculator.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:35] "GET /assets/item-lunchbox.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:37] "GET /index.html HTTP/1.1" 304 -
+127.0.0.1 - - [11/Dec/2026 05:31:51] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:51] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:51] "GET /styles.css HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:52] "GET /assets/item-notebook.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:52] "GET /assets/item-pencilcase.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:52] "GET /assets/item-bottle.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:52] "GET /assets/item-umbrella.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:52] "GET /assets/item-earbuds.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:52] "GET /assets/item-calculator.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:52] "GET /assets/item-lanyard.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:31:53] "GET /assets/item-lunchbox.jpg HTTP/1.1" 200 -
+```
+
+### Final clean full-harness run
+
+Exact covering command:
+```bash
+(python3 -m http.server 8000 --directory foundit-prototype >/tmp/task4fix-final-server.log 2>&1 & echo $! >/tmp/task4fix-final-server.pid); sleep 1; set +e; python3 foundit-prototype/verify.py > /tmp/task4fix-final-harness.log 2>&1; code=$?; kill "$(cat /tmp/task4fix-final-server.pid)" 2>/dev/null; wait "$(cat /tmp/task4fix-final-server.pid)" 2>/dev/null; echo "FINAL_HARNESS_EXIT=$code"; cat /tmp/task4fix-final-harness.log; echo "--- SERVER LOG ---"; cat /tmp/task4fix-final-server.log; test "$code" -eq 0
+```
+Exit code: **0**. Complete command output:
+```text
+FINAL_HARNESS_EXIT=0
+PASS header language toggle is removed
+PASS sidebar language toggle remains available
+PASS sidebar school switcher is removed
+PASS Thai school name is Phichai School
+PASS desktop sidebar floats clear of all viewport edges
+PASS desktop sidebar has pill-like rounded corners
+PASS main content clears the expanded floating sidebar
+PASS main content clears the collapsed floating sidebar
+PASS dark-mode toggle remains reachable when sidebar is collapsed
+PASS collapsed dark-mode toggle keeps its Thai accessible name
+PASS sidebar dark-mode switch is available
+PASS dark-mode switch exposes its initial off state
+PASS dark-mode switch activates the dark theme and announces its state
+PASS dark mode changes the page surface palette
+PASS dark theme preference is saved
+PASS dark theme preference is restored after reload
+PASS switching back restores and saves light mode
+PASS board renders 8 cards
+PASS Thai board title renders
+PASS no horizontal overflow at 1440
+PASS search narrows to 1 card
+PASS search clear restores 8 cards
+PASS type dropdown opens
+PASS missing filter shows 3 cards
+PASS active filter count is 1
+PASS detail dialog opens
+PASS detail history has an event
+PASS detail history exposes the controlled fixture actor
+PASS detail history exposes a Thai-localized time
+PASS detail history uses the Thai date format
+PASS claim dialog opens
+PASS claim dialog privacy notice remains visible
+PASS claim dialog shows the Thai privacy restriction
+PASS claim dialog shows the English privacy restriction
+PASS claim confirmation has a distinct Thai pending-claim label
+PASS claim confirmation has distinct English Return request pending label
+PASS submitting a claim leaves report status unchanged
+PASS lime status badges use dark text
+PASS composer opens
+PASS found-report hand-in location control is visible
+PASS hand-in location has a visible localized label
+PASS hand-in location is visibly optional
+PASS report location has a visible localized label
+PASS hand-in location may be left blank
+PASS composer validates required title
+PASS optional hand-in is blank at submission
+PASS valid report submits successfully with blank hand-in
+PASS submitted report appears on board
+PASS new blank-hand-in report is visible on the board
+PASS optional hand-in remains blank after successful submission
+PASS new report is visible in local my-reports state
+PASS new blank-hand-in report retains an empty value in rendered report UI
+PASS new report retains selected hand-in value in rendered report UI
+PASS moderation view opens
+PASS approving reduces the review queue
+PASS reject opens a localized confirmation
+PASS cancelling rejection preserves moderation queue
+PASS confirmed rejection removes item from local queue
+PASS rejection feedback is newly visible after confirmation
+PASS rejection feedback identifies a rejection outcome in the active language
+PASS English switch updates title
+PASS English school name is Phichai School
+PASS theme switch accessible name updates to English
+PASS settings location field has a visible localized label
+PASS member role selectors are present
+PASS th member role selector 1 has an actual visible localized label
+PASS th member role selector 1 has a meaningful localized accessible name
+PASS th member role selector 2 has an actual visible localized label
+PASS th member role selector 2 has a meaningful localized accessible name
+PASS th member role selector 3 has an actual visible localized label
+PASS th member role selector 3 has a meaningful localized accessible name
+PASS en member role selector 1 has an actual visible localized label
+PASS en member role selector 1 has a meaningful localized accessible name
+PASS en member role selector 2 has an actual visible localized label
+PASS en member role selector 2 has a meaningful localized accessible name
+PASS en member role selector 3 has an actual visible localized label
+PASS en member role selector 3 has a meaningful localized accessible name
+PASS new location appears
+PASS activity history has entries
+PASS activity history identifies the controlled fixture decision-maker
+PASS activity history exposes a Thai-localized time
+PASS activity history uses English month/day timestamp format in English locale
+PASS explicitly returned fixture shows Returned
+PASS RPT-1035 without closeReason displays generic Closed
+PASS RPT-1035 generic Closed is not mislabeled Returned
+PASS no horizontal overflow at 390
+PASS mobile bottom nav visible
+PASS mobile filter sheet opens
+PASS mobile found filter shows 5 cards
+PASS browser console/page errors are absent: []
+
+console errors: none
+problems: none
+--- SERVER LOG ---
+127.0.0.1 - - [11/Dec/2026 05:32:14] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:14] "GET /styles.css HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:14] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:14] "GET /assets/item-pencilcase.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:14] "GET /assets/item-notebook.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:14] "GET /assets/item-bottle.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:14] "GET /assets/item-umbrella.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:14] "GET /assets/item-earbuds.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:14] "GET /assets/item-lanyard.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:14] "GET /assets/item-calculator.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:14] "GET /assets/item-lunchbox.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:16] "GET /index.html HTTP/1.1" 304 -
+127.0.0.1 - - [11/Dec/2026 05:32:31] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:31] "GET /styles.css HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:31] "GET /app.js HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:31] "GET /assets/item-notebook.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:31] "GET /assets/item-pencilcase.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:31] "GET /assets/item-bottle.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:31] "GET /assets/item-umbrella.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:31] "GET /assets/item-lanyard.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:31] "GET /assets/item-earbuds.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:31] "GET /assets/item-calculator.jpg HTTP/1.1" 200 -
+127.0.0.1 - - [11/Dec/2026 05:32:33] "GET /assets/item-lunchbox.jpg HTTP/1.1" 200 -
+```
+
+Remaining limitations: this improves the regression guard for errors emitted during this harness execution, including mobile uncaught exceptions; it does not claim coverage for browser states or interactions the harness does not exercise. No push was performed; whole-branch review remains mandatory before pushing.

@@ -38,7 +38,6 @@ with sync_playwright() as p:
     page.goto(URL, wait_until="networkidle")
     page.wait_for_timeout(500)
 
-    check(not console_errors, f"browser console/page errors are absent: {console_errors}")
     check(page.locator("header .lang-btn").count() == 0, "header language toggle is removed")
     check(page.locator("#sidebar .lang-btn").count() == 2, "sidebar language toggle remains available")
     check(page.locator("#school-switcher").count() == 0, "sidebar school switcher is removed")
@@ -366,6 +365,7 @@ with sync_playwright() as p:
     # Mobile
     mobile = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     mobile.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
+    mobile.on("pageerror", lambda e: console_errors.append(str(e)))
     mobile.goto(URL, wait_until="networkidle")
     mobile.wait_for_timeout(400)
     check(mobile.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "no horizontal overflow at 390")
@@ -381,6 +381,7 @@ with sync_playwright() as p:
     mobile.wait_for_timeout(300)
     check(mobile.locator("#board-grid .report-card").count() == 5, "mobile found filter shows 5 cards")
 
+    check(not console_errors, f"browser console/page errors are absent: {console_errors}")
     print("\nconsole errors:", console_errors or "none")
     print("problems:", problems or "none")
     browser.close()
