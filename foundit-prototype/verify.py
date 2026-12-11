@@ -150,7 +150,14 @@ with sync_playwright() as p:
     check(page.locator("#claim-dialog").evaluate("d => d.open"), "claim dialog opens")
     privacy_notice = safe_visible(page.locator("#claim-dialog"), "[data-i18n='claim.privacy']", "claim dialog privacy notice remains visible")
     if privacy_notice:
-        check("เห็นได้เฉพาะคุณและคุณครูผู้ตรวจสอบเท่านั้น" in privacy_notice.inner_text(), "claim dialog contains the known Thai privacy restriction")
+        thai_privacy = privacy_notice.inner_text().strip()
+        check(thai_privacy == "ข้อมูลนี้เห็นได้เฉพาะคุณและคุณครูผู้ตรวจสอบเท่านั้น จะไม่แสดงบนบอร์ด", "claim dialog shows the Thai privacy restriction")
+        page.locator('.lang-btn[data-lang="en"]').first.evaluate("el => el.click()")
+        page.wait_for_timeout(150)
+        english_privacy = privacy_notice.inner_text().strip()
+        check(english_privacy == "Only you and the reviewing teacher can see this. It is never shown on the board.", "claim dialog shows the English privacy restriction")
+        page.locator('.lang-btn[data-lang="th"]').first.evaluate("el => el.click()")
+        page.wait_for_timeout(150)
     page.fill("#claim-text", "มีสติกเกอร์สีฟ้าที่ก้นขวดและรอยบุบด้านข้าง")
     report_status_before_claim = safe_text(page, "#rd-status")
     page.click("#claim-form button[type=submit]")
@@ -197,8 +204,13 @@ with sync_playwright() as p:
     page.wait_for_timeout(400)
     check(page.locator("#composer-dialog").evaluate("d => !d.open"), "valid report submits successfully with blank hand-in")
     check(page.locator("#board-grid .report-card").count() == 9, "submitted report appears on board")
-    check(page.locator("#my-grid .report-card").count() > 0 and "ถุงผ้าสีกรมท่า" in page.locator("#my-grid").inner_text(), "blank-hand-in report is retained in local report state")
-    check(page.locator("#my-grid .report-card").count() > 0, "new report is visible in local my-reports state")
+    submitted_card = page.locator("#board-grid .report-card").filter(has_text="ถุงผ้าสีกรมท่า")
+    check(submitted_card.count() == 1 and submitted_card.first.is_visible(), "new blank-hand-in report is visible on the board")
+    check(page.locator("#c-handin").input_value() == "", "optional hand-in remains blank after successful submission")
+    page.click('[data-view="my-reports"] >> nth=0')
+    page.wait_for_timeout(200)
+    my_report = page.locator("#my-grid .report-card").filter(has_text="ถุงผ้าสีกรมท่า")
+    check(my_report.count() == 1 and my_report.first.is_visible(), "new report is visible in local my-reports state")
     page.screenshot(path=str(SHOTS / "desktop-after-submit.png"), full_page=True)
 
     # Moderation
@@ -307,27 +319,25 @@ with sync_playwright() as p:
     # Closed report detail must distinguish generic Closed from explicit Returned.
     page.click('[data-view="board"] >> nth=0')
     page.wait_for_timeout(200)
-    closed_card = page.locator("#board-grid .report-card").filter(has_text="เครื่องคิดเลข")
-    if closed_card.count() == 0:
-        closed_card = page.locator("#board-grid .report-card").filter(has_text="calculator")
-    if closed_card.count():
-        closed_card.first.click()
+    explicit_returned = page.locator('#board-grid .report-card[data-report="RPT-1037"]')
+    if explicit_returned.count():
+        explicit_returned.first.click()
         page.wait_for_timeout(200)
-        # Existing RPT-1035 fixture explicitly says it was returned to its owner.
-        check(page.locator("#rd-status").is_visible() and any(word in page.locator("#rd-status").inner_text().lower() for word in ("returned", "คืนแล้ว")), "explicitly returned fixture shows Returned")
+        explicit_status = safe_text(page, "#rd-status").lower()
+        check(page.locator("#rd-status").is_visible() and any(word in explicit_status for word in ("returned", "คืนแล้ว")), "explicitly returned fixture shows Returned")
         page.click("#report-dialog [data-close-dialog]")
-        generic_closed = page.locator("#board-grid .report-card").filter(has_text="calculator")
-        if generic_closed.count():
-            generic_closed.first.click()
-            page.wait_for_timeout(200)
-            status_text = safe_text(page, "#rd-status").lower()
-            check(page.locator("#rd-status").is_visible() and ("closed" in status_text or "ปิดแล้ว" in status_text), "closed fixture without returned reason shows generic Closed")
-            check("returned" not in status_text and "คืนแล้ว" not in status_text, "generic Closed fixture is not mislabeled Returned")
-            page.click("#report-dialog [data-close-dialog]")
-        else:
-            check(False, "generic closed fixture without returned reason is available")
     else:
-        check(False, "closed report fixture is visible for status-label regression")
+        check(False, "explicitly returned fixture is visible for status-label regression")
+    generic_closed = page.locator('#board-grid .report-card[data-report="RPT-1035"]')
+    if generic_closed.count():
+        generic_closed.first.click()
+        page.wait_for_timeout(200)
+        status_text = safe_text(page, "#rd-status").lower()
+        check(page.locator("#rd-status").is_visible() and ("closed" in status_text or "ปิดแล้ว" in status_text), "RPT-1035 without closeReason displays generic Closed")
+        check("returned" not in status_text and "คืนแล้ว" not in status_text, "RPT-1035 generic Closed is not mislabeled Returned")
+        page.click("#report-dialog [data-close-dialog]")
+    else:
+        check(False, "RPT-1035 pale green lunch box fixture is visible for generic Closed regression")
 
     # Mobile
     mobile = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
