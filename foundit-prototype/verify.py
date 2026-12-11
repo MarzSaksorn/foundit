@@ -16,8 +16,21 @@ def check(cond, message):
         problems.append(message)
 
 
+def safe_visible(scope, selector, message):
+    locator = scope.locator(selector)
+    present = locator.count() > 0
+    check(present and locator.first.is_visible(), message)
+    return locator.first if present else None
+
+
+def safe_text(scope, selector):
+    locator = scope.locator(selector)
+    return locator.first.inner_text() if locator.count() else ""
+
+
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    system_chromium = Path("/usr/bin/chromium")
+    browser = p.chromium.launch(executable_path=str(system_chromium) if system_chromium.exists() else None)
     page = browser.new_page(viewport={"width": 1440, "height": 960}, device_scale_factor=1)
     console_errors = []
     page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
@@ -121,14 +134,31 @@ with sync_playwright() as p:
     page.click("#board-grid .report-card >> nth=0")
     page.wait_for_timeout(350)
     check(page.locator("#report-dialog").evaluate("d => d.open"), "detail dialog opens")
+    detail_history = page.locator("#rd-history li")
+    check(detail_history.count() > 0, "detail history has an event")
+    if detail_history.count():
+        detail_event = detail_history.first.inner_text()
+        check(bool(detail_event.strip()) and any(ch.isdigit() for ch in detail_event), "detail history exposes actor and localized timestamp")
     page.screenshot(path=str(SHOTS / "desktop-detail.png"))
     page.click("#rd-claim-btn")
     page.wait_for_timeout(300)
     check(page.locator("#claim-dialog").evaluate("d => d.open"), "claim dialog opens")
+    privacy_notice = safe_visible(page.locator("#claim-dialog"), "[data-i18n='claim.privacy']", "claim dialog privacy notice remains visible")
+    if privacy_notice:
+        check(bool(privacy_notice.inner_text().strip()), "claim dialog privacy notice is localized and non-empty")
     page.fill("#claim-text", "มีสติกเกอร์สีฟ้าที่ก้นขวดและรอยบุบด้านข้าง")
     page.click("#claim-form button[type=submit]")
     page.wait_for_timeout(400)
     check(page.locator("#rd-claim-alert").is_visible(), "claim confirmation appears in detail")
+    check(not page.locator("#rd-status").is_visible(), "pending claim is distinct from report status")
+    lime_badges = page.locator(".badge-lime")
+    if lime_badges.count():
+        check(
+            lime_badges.first.evaluate("el => { const c = getComputedStyle(el).color.match(/[\\d.]+/g).map(Number); return c[0] < 100 && c[1] < 120 && c[2] < 100; }"),
+            "lime status badges use dark text",
+        )
+    else:
+        check(False, "lime status badges use dark text (badge selector exists)")
     page.screenshot(path=str(SHOTS / "desktop-claim.png"))
     page.click("#report-dialog [data-close-dialog]")
 
@@ -136,6 +166,15 @@ with sync_playwright() as p:
     page.click('[data-compose="found"]')
     page.wait_for_timeout(300)
     check(page.locator("#composer-dialog").evaluate("d => d.open"), "composer opens")
+    handin = safe_visible(page.locator("#composer-dialog"), "#c-handin-field", "found-report hand-in location control is visible")
+    if handin:
+        handin_label = handin.locator("label[for='c-handin']")
+        handin_words = (handin_label.inner_text() if handin_label.count() else "").lower()
+        check(bool(handin_words.strip()), "hand-in location has a visible localized label")
+        check(any(word in handin_words for word in ("optional", "ไม่บังคับ")), "hand-in location is visibly optional")
+    location_label = page.locator("label[for='c-location']")
+    check(location_label.count() > 0 and location_label.first.is_visible() and bool(location_label.first.inner_text().strip()), "report location has a visible localized label")
+    check(page.locator("#c-handin").count() == 1 and not page.locator("#c-handin").is_disabled(), "hand-in location may be left blank")
     page.click("#composer-submit")
     page.wait_for_timeout(200)
     check(page.locator("#c-title").get_attribute("aria-invalid") == "true", "composer validates required title")
@@ -145,6 +184,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(400)
     check(page.locator("#composer-dialog").evaluate("d => !d.open"), "composer closes after submit")
     check(page.locator("#board-grid .report-card").count() == 9, "submitted report appears on board")
+    check(page.locator("#my-grid .report-card").count() > 0, "new report is visible in local my-reports state")
     page.screenshot(path=str(SHOTS / "desktop-after-submit.png"), full_page=True)
 
     # Moderation
@@ -156,6 +196,38 @@ with sync_playwright() as p:
     page.wait_for_timeout(300)
     after = page.locator("#mod-count").inner_text()
     check(int(after) == int(before) - 1, "approving reduces the review queue")
+
+    # Rejection confirmation and localized moderation feedback
+    queue_before_reject = page.locator("#moderation-list [data-reject]").count()
+    if queue_before_reject:
+        page.locator("#moderation-list [data-reject]").first.click()
+        page.wait_for_timeout(150)
+        confirm = page.locator("dialog[open]").filter(has_text="")
+        confirm_dialogs = page.locator("dialog[open]")
+        check(confirm_dialogs.count() > 0 and any(word in confirm_dialogs.last.inner_text().lower() for word in ("reject", "ปฏิเสธ")), "reject opens a localized confirmation")
+        if confirm_dialogs.count() > 0:
+            cancel_button = confirm_dialogs.last.get_by_role("button", name=__import__("re").compile("cancel|ยกเลิก", __import__("re").I))
+            if cancel_button.count():
+                cancel_button.first.click()
+                page.wait_for_timeout(100)
+                check(page.locator("#moderation-list [data-reject]").count() == queue_before_reject, "cancelling rejection preserves moderation queue")
+                page.locator("#moderation-list [data-reject]").first.click()
+                page.wait_for_timeout(100)
+                confirm_dialogs = page.locator("dialog[open]")
+                if confirm_dialogs.count():
+                    confirm_button = confirm_dialogs.last.get_by_role("button", name=__import__("re").compile("reject|ปฏิเสธ", __import__("re").I))
+                    if confirm_button.count():
+                        confirm_button.first.click()
+                        page.wait_for_timeout(300)
+                        check(page.locator("#moderation-list [data-reject]").count() == queue_before_reject - 1, "confirmed rejection removes item from local queue")
+                        toast = page.locator("[role='status'], [role='alert']")
+                        check(toast.count() > 0 and bool(toast.last.inner_text().strip()), "confirmed rejection announces localized feedback")
+                    else:
+                        check(False, "rejection confirmation has a localized confirm action")
+            else:
+                check(False, "rejection confirmation has a localized cancel action")
+    else:
+        check(False, "moderation queue has a reject action to exercise confirmation")
 
     # English
     page.click('.lang-btn[data-lang="en"] >> nth=0')
@@ -169,10 +241,42 @@ with sync_playwright() as p:
     # Settings
     page.click('[data-view="settings"] >> nth=0')
     page.wait_for_timeout(200)
+    safe_visible(page, "label[for='new-location']", "settings location field has a visible localized label")
+    role_selectors = page.locator("#view-settings select")
+    check(role_selectors.count() >= 2, "member role selectors are present")
+    if role_selectors.count():
+        for index in range(role_selectors.count()):
+            control = role_selectors.nth(index)
+            labelled = control.evaluate("el => { const l = el.labels && [...el.labels].some(x => x.innerText.trim()); const a = el.getAttribute('aria-label') || el.getAttribute('aria-labelledby'); return Boolean(l || a); }")
+            check(control.is_visible() and labelled, f"member role selector {index + 1} has visible localized label and accessible name")
     page.fill("#new-location", "ห้องพยาบาล")
     page.click("#add-location-form button[type=submit]")
     page.wait_for_timeout(300)
     check("ห้องพยาบาล" in page.locator("#location-list").inner_text(), "new location appears")
+
+    # Localized actor/timestamp history; never assert server persistence.
+    page.click('[data-view="history"] >> nth=0')
+    page.wait_for_timeout(250)
+    history_rows = page.locator("#history-list li")
+    check(history_rows.count() > 0, "activity history has entries")
+    if history_rows.count():
+        row_text = history_rows.first.inner_text()
+        times = history_rows.first.locator("time")
+        check(bool(row_text.strip()) and any(ch.isalpha() for ch in row_text), "activity history exposes actor and event details")
+        check(times.count() > 0 and times.first.is_visible() and bool(times.first.inner_text().strip()), "activity history exposes localized timestamp")
+    # Closed report detail must show its closed/returned status.
+    page.click('[data-view="board"] >> nth=0')
+    page.wait_for_timeout(200)
+    closed_card = page.locator("#board-grid .report-card").filter(has_text="เครื่องคิดเลข")
+    if closed_card.count() == 0:
+        closed_card = page.locator("#board-grid .report-card").filter(has_text="calculator")
+    if closed_card.count():
+        closed_card.first.click()
+        page.wait_for_timeout(200)
+        check(page.locator("#rd-status").is_visible() and any(word in page.locator("#rd-status").inner_text().lower() for word in ("returned", "คืนแล้ว")), "closed report detail is labeled Closed/Returned")
+        page.click("#report-dialog [data-close-dialog]")
+    else:
+        check(False, "closed report fixture is visible for status-label regression")
 
     # Mobile
     mobile = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
@@ -195,3 +299,6 @@ with sync_playwright() as p:
     print("\nconsole errors:", console_errors or "none")
     print("problems:", problems or "none")
     browser.close()
+
+if problems:
+    raise SystemExit(1)
