@@ -23,6 +23,18 @@ class AuditSpecConsistencyTests(unittest.TestCase):
         self.assertNotIn("explicit role selection", mvp2_scope.lower())
         self.assertIn("invitation", mvp2.lower())
         self.assertIn("activation", mvp2.lower())
+        prd_mvp2 = PRD.split("### MVP 2 —", 1)[1].split("###", 1)[0].lower()
+        member_management = next(line for line in prd_mvp2.splitlines() if line.startswith("- admin member management"))
+        self.assertNotIn("with explicit role selection", member_management)
+        self.assertIn("invitation", prd_mvp2)
+        self.assertIn("activation", prd_mvp2)
+
+    def test_member_access_hint_is_local_demo_state_in_both_languages(self):
+        app = (ROOT / "foundit-prototype/app.js").read_text()
+        self.assertIn('"settings.membersHint": "การเปลี่ยนบทบาทเป็นเพียงตัวอย่างในหน้านี้ ไม่มีการเชื่อมต่อการกำหนดสิทธิ์ฝั่งเซิร์ฟเวอร์"', app)
+        self.assertIn('"settings.membersHint": "Role changes are demo-only local page state; no backend authorization is connected."', app)
+        self.assertNotIn("สิทธิ์ถูกตรวจสอบที่ฐานข้อมูล", app)
+        self.assertNotIn("Access is enforced in the database", app)
 
     def test_type_status_close_reason_and_claim_state_are_separate(self):
         for concept in ("report type", "workflow status", "close reason", "claim status"):

@@ -91,7 +91,7 @@
       "reject.title": "ยืนยันการปฏิเสธ",
       "reject.message": "ต้องการปฏิเสธรายการ “{title}” ใช่หรือไม่ รายการจะถูกนำออกจากคิวตรวจสอบ",
       "settings.members": "สมาชิกในโรงเรียน",
-      "settings.membersHint": "สิทธิ์ถูกตรวจสอบที่ฐานข้อมูล",
+      "settings.membersHint": "การเปลี่ยนบทบาทเป็นเพียงตัวอย่างในหน้านี้ ไม่มีการเชื่อมต่อการกำหนดสิทธิ์ฝั่งเซิร์ฟเวอร์",
       "settings.invite": "เชิญสมาชิก",
       "settings.active": "ใช้งาน",
       "settings.retired": "ปิดใช้งาน",
@@ -238,7 +238,7 @@
       "reject.title": "Confirm rejection",
       "reject.message": "Reject “{title}”? This report will be removed from the review queue.",
       "settings.members": "School members",
-      "settings.membersHint": "Access is enforced in the database",
+      "settings.membersHint": "Role changes are demo-only local page state; no backend authorization is connected.",
       "settings.invite": "Invite member",
       "settings.active": "Active",
       "settings.retired": "Retired",
@@ -870,7 +870,7 @@
       <li class="flex items-center gap-3 px-4 py-3">
         <span class="flex size-9 items-center justify-center rounded-full ${member.tone} text-[12px] font-bold">${esc(member.initials)}</span>
         <div class="min-w-0 flex-1"><p class="truncate text-[13px] font-medium">${esc(member.name)}</p><p class="truncate text-[11.5px] text-muted-foreground">${esc(member.email)}</p></div>
-        <label class="sr-only" for="member-role-${esc(member.id)}">${esc(t("settings.roleLabel"))}: ${esc(member.name)}</label>
+        <label class="max-w-[7rem] text-[11px] leading-tight text-muted-foreground" for="member-role-${esc(member.id)}">${esc(t("settings.roleLabel"))}: ${esc(member.name)}</label>
         <select class="select-native h-9 w-[130px] text-[12px]" id="member-role-${esc(member.id)}" data-member-role="${esc(member.id)}" aria-label="${esc(t("settings.roleLabel"))}: ${esc(member.name)}">
           <option value="member" ${member.role === "member" ? "selected" : ""}>${esc(t("role.member"))}</option>
           <option value="teacher" ${member.role === "teacher" ? "selected" : ""}>${esc(t("role.teacher"))}</option>

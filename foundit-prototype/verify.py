@@ -311,11 +311,16 @@ with sync_playwright() as p:
             control = controls.nth(index)
             visible_labels = [label.inner_text().strip() for label in control.locator("xpath=following-sibling::label|preceding-sibling::label").all() if label.is_visible()]
             visible_labels += [label.inner_text().strip() for label in page.locator(f'label[for="{control.get_attribute("id")}"]').all() if label.is_visible()]
+            label_geometry = page.locator(f'label[for="{control.get_attribute("id")}"]').evaluate_all("els => els.map(el => { const r = el.getBoundingClientRect(); return {width: r.width, height: r.height, srOnly: el.classList.contains('sr-only')}; })")
             accessible_name = control.evaluate("el => (el.getAttribute('aria-label') || (el.labels ? [...el.labels].map(x => x.innerText.trim()).join(' ') : '')).trim()")
             valid_label = any(any(token.casefold() in text.casefold() for token in expected_labels) for text in visible_labels)
+            visible_geometry = any(item["width"] > 0 and item["height"] > 0 and not item["srOnly"] for item in label_geometry)
             meaningful_name = any(token.casefold() in accessible_name.casefold() for token in expected_labels)
-            check(control.is_visible() and valid_label, f"{language} member role selector {index + 1} has an actual visible localized label")
+            check(control.is_visible() and valid_label and visible_geometry, f"{language} member role selector {index + 1} has an actual visible localized label")
             check(meaningful_name, f"{language} member role selector {index + 1} has a meaningful localized accessible name")
+        hint = page.locator("#view-settings [data-i18n='settings.membersHint']").inner_text().strip()
+        expected_hint = "การเปลี่ยนบทบาทเป็นเพียงตัวอย่างในหน้านี้ ไม่มีการเชื่อมต่อการกำหนดสิทธิ์ฝั่งเซิร์ฟเวอร์" if language == "th" else "Role changes are demo-only local page state; no backend authorization is connected."
+        check(hint == expected_hint, f"{language} member access hint accurately describes local demo-only state")
     page.click('.lang-btn[data-lang="th"] >> nth=0')
     page.wait_for_timeout(150)
     page.fill("#new-location", "ห้องพยาบาล")

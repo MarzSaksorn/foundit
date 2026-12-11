@@ -220,7 +220,7 @@ Includes:
 
 Includes:
 
-- Admin member management with explicit role selection, invitations or account activation, disable/reactivate, and visible status.
+- Admin member management for invitations or account activation, disable/reactivate, and visible access status; explicit role selection is delivered in MVP 1.
 - Location lifecycle controls that preserve historical report references.
 - Member notification inbox with read/unread state, filters, and deep links to the related report.
 - Moderation and claim queue aging, assignment or handoff, and searchable status history.
